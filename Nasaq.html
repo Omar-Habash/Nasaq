@@ -1,0 +1,3067 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نسق Nasaq — نظام الإنتاجية الشخصي</title>
+
+  <!-- Google Fonts: Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'sans-serif'],
+          },
+          colors: {
+            bgBase: '#09090b',
+            surface: '#18181b',
+            surfaceHover: '#222228',
+            borderSubtle: '#27272a',
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+    /* Custom subtle dark scrollbars */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+    /* Sticky columns in Habit Matrix for RTL */
+    .sticky-right-col {
+      position: sticky;
+      right: 0;
+      z-index: 20;
+      background-color: #18181b;
+      box-shadow: -4px 0 12px rgba(0, 0, 0, 0.35);
+    }
+    .habit-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1.5px solid #3f3f46;
+      background-color: #09090b;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .habit-check:hover {
+      border-color: #10b981;
+      transform: scale(1.06);
+    }
+    .habit-check:checked {
+      background-color: #10b981;
+      border-color: #10b981;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+    }
+    .habit-check:checked::after {
+      content: '✓';
+      color: #052e16;
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .fade-in {
+      animation: fadeIn 0.25s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .ring-progress {
+      transition: stroke-dashoffset 0.5s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    /* Hide scrollbar for horizontal mobile bottom navigation */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-bgBase text-slate-100 min-h-screen flex flex-col md:flex-row">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Sidebar Navigation (Desktop - Right side in RTL) -->
+  <aside class="hidden md:flex flex-col w-64 shrink-0 bg-surface border-l border-borderSubtle min-h-screen sticky top-0 h-screen justify-between p-4">
+    <div>
+      <!-- Brand -->
+      <div class="flex items-center gap-3 px-2 py-3 mb-6 border-b border-borderSubtle">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <i data-lucide="layers" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white">نسق <span class="text-emerald-400 font-bold text-sm">Nasaq</span></h1>
+          <p class="text-xs text-slate-400">نظام الإنتاجية الشامل</p>
+        </div>
+      </div>
+
+      <!-- Nav Links -->
+      <nav class="space-y-1.5" id="desktop-nav">
+        <button data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>لوحة التحكم</span>
+        </button>
+        <button data-tab="habits" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="grid-3x3" class="w-4 h-4"></i>
+          <span>مصفوفة العادات</span>
+        </button>
+        <button data-tab="sleep" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="moon-star" class="w-4 h-4"></i>
+          <span>سجل النوم</span>
+        </button>
+        <button data-tab="tasks" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="check-square" class="w-4 h-4"></i>
+          <span>مهام الأسبوع</span>
+        </button>
+        <button data-tab="goals" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="target" class="w-4 h-4"></i>
+          <span>الأهداف</span>
+        </button>
+        <button data-tab="teaching" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="presentation" class="w-4 h-4"></i>
+          <span>التدريس</span>
+        </button>
+        <button data-tab="university" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="graduation-cap" class="w-4 h-4"></i>
+          <span>الجامعة</span>
+        </button>
+        <button data-tab="finances" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all">
+          <i data-lucide="wallet" class="w-4 h-4"></i>
+          <span>المصاريف</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Sidebar Footer: Data Management -->
+    <div class="pt-4 border-t border-borderSubtle space-y-2">
+      <button onclick="openTabOrderModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-surfaceHover hover:text-white transition-all cursor-pointer">
+        <i data-lucide="arrow-up-down" class="w-4 h-4 text-emerald-400"></i>
+        <span>ترتيب التبويبات</span>
+      </button>
+      <button onclick="openSettingsModal()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-300 hover:bg-surfaceHover hover:text-white transition-all cursor-pointer">
+        <i data-lucide="database" class="w-4 h-4 text-indigo-400"></i>
+        <span>البيانات والنسخ الاحتياطي</span>
+      </button>
+      <div class="px-2 text-[11px] text-slate-500 flex items-center justify-between">
+        <span>يتم الحفظ تلقائياً</span>
+        <span class="inline-flex items-center gap-1 text-emerald-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> متصل
+        </span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="flex-1 flex flex-col min-w-0 pb-24 md:pb-6">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-bgBase/90 backdrop-blur-md border-b border-borderSubtle px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Mobile Brand Icon -->
+        <div class="md:hidden w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center">
+          <i data-lucide="layers" class="w-4 h-4 text-white"></i>
+        </div>
+        <div>
+          <h2 id="page-title" class="text-lg sm:text-xl font-bold text-white">لوحة التحكم</h2>
+          <p id="page-subtitle" class="text-xs text-slate-400 hidden sm:block">ملخص الأداء والإنجازات للشهر المختار</p>
+        </div>
+      </div>
+
+      <!-- Global Month & Year Selector + Mobile Settings -->
+      <div class="flex items-center gap-2">
+        <div class="flex items-center bg-surface border border-borderSubtle rounded-xl p-1 gap-1">
+          <select id="month-select" class="bg-transparent text-xs sm:text-sm font-medium text-slate-200 px-2 py-1 rounded-lg focus:outline-none focus:bg-surfaceHover cursor-pointer"></select>
+          <select id="year-select" class="bg-transparent text-xs sm:text-sm font-medium text-slate-200 px-2 py-1 rounded-lg focus:outline-none focus:bg-surfaceHover cursor-pointer"></select>
+        </div>
+        <button onclick="openTabOrderModal()" title="ترتيب التبويبات" class="md:hidden p-2.5 rounded-xl bg-surface border border-borderSubtle text-emerald-400 hover:text-white cursor-pointer">
+          <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+        </button>
+        <button onclick="openSettingsModal()" title="الإعدادات والبيانات" class="md:hidden p-2.5 rounded-xl bg-surface border border-borderSubtle text-slate-300 hover:text-white cursor-pointer">
+          <i data-lucide="database" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main View Container -->
+    <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+      <!-- ==================== SMART ASSISTANT (GEMINI) BAR ==================== -->
+      <section id="smart-assistant-bar" class="bg-gradient-to-l from-indigo-950/60 via-surface to-emerald-950/40 border border-indigo-500/30 rounded-2xl p-4 sm:p-5 shadow-lg shadow-indigo-950/20">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-500 flex items-center justify-center shadow-md shadow-indigo-500/20">
+              <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+                <span>المساعد الذكي (إضافة سريعة)</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-bold">Gemini AI</span>
+              </h3>
+              <p class="text-[11px] text-slate-400">اكتب ما تريد إضافته باللغة العربية وسيتم فرزه وإدراجه تلقائياً في التبويبة المناسبة</p>
+            </div>
+          </div>
+        </div>
+
+        <form id="smart-assistant-form" class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <input type="text" id="smart-input" required
+              placeholder="مثال: عندي امتحان وراثة عملي يوم الثلاثاء 29 ديسمبر وملاحظتي أراجع المجهر..."
+              class="w-full bg-bgBase/90 border border-borderSubtle rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400 transition-all" />
+          </div>
+          <button type="submit" id="smart-submit-btn"
+            class="bg-gradient-to-l from-indigo-600 to-emerald-600 hover:from-indigo-500 hover:to-emerald-500 text-white px-5 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-md shadow-indigo-600/20 disabled:opacity-60 disabled:cursor-not-allowed">
+            <span id="smart-btn-text">إضافة ذكية ✨</span>
+            <svg id="smart-spinner" class="hidden animate-spin w-4 h-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+          </button>
+        </form>
+
+        <!-- Example Prompt Chips -->
+        <div class="flex flex-wrap items-center gap-2 mt-3">
+          <span class="text-[11px] text-slate-500 font-medium">أمثلة سريعة:</span>
+          <button type="button" onclick="useSmartExample('عندي امتحان وراثة عملي يوم الثلاثاء 29 ديسمبر وملاحظتي أراجع المجهر')"
+            class="text-[11px] px-2.5 py-1 rounded-lg bg-bgBase/80 border border-borderSubtle text-slate-300 hover:border-indigo-400 hover:text-white transition-all cursor-pointer">
+            امتحان وراثة عملي 29 ديسمبر
+          </button>
+          <button type="button" onclick="useSmartExample('نمت اليوم 6.5 ساعات وجودة النوم 4')"
+            class="text-[11px] px-2.5 py-1 rounded-lg bg-bgBase/80 border border-borderSubtle text-slate-300 hover:border-indigo-400 hover:text-white transition-all cursor-pointer">
+            نمت اليوم 6.5 ساعات
+          </button>
+          <button type="button" onclick="useSmartExample('أضف مهمة تحضير درس يوم الأربعاء')"
+            class="text-[11px] px-2.5 py-1 rounded-lg bg-bgBase/80 border border-borderSubtle text-slate-300 hover:border-indigo-400 hover:text-white transition-all cursor-pointer">
+            مهمة تحضير درس الأربعاء
+          </button>
+          <button type="button" onclick="useSmartExample('أضف عادة شرب 2 لتر ماء')"
+            class="text-[11px] px-2.5 py-1 rounded-lg bg-bgBase/80 border border-borderSubtle text-slate-300 hover:border-indigo-400 hover:text-white transition-all cursor-pointer">
+            عادة شرب 2 لتر ماء
+          </button>
+          <button type="button" onclick="useSmartExample('أضف حصة خصوصية جديدة الأحد الساعة 5 مساءً')"
+            class="text-[11px] px-2.5 py-1 rounded-lg bg-bgBase/80 border border-borderSubtle text-slate-300 hover:border-indigo-400 hover:text-white transition-all cursor-pointer">
+            حصة خصوصية الأحد 5 مساءً
+          </button>
+          <button type="button" onclick="useSmartExample('صرفت 25000 مواصلات للجامعة')"
+            class="text-[11px] px-2.5 py-1 rounded-lg bg-bgBase/80 border border-borderSubtle text-slate-300 hover:border-emerald-400 hover:text-white transition-all cursor-pointer">
+            صرفت 25000 مواصلات
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== 1. DASHBOARD VIEW ==================== -->
+      <section id="view-dashboard" class="tab-view space-y-6 fade-in">
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">نسبة إنجاز العادات</span>
+              <div class="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center text-emerald-400">
+                <i data-lucide="trending-up" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div>
+              <div id="kpi-habit-rate" class="text-3xl font-extrabold text-emerald-400">0%</div>
+              <div class="w-full h-2 bg-bgBase rounded-full overflow-hidden mt-2">
+                <div id="kpi-habit-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">أفضل عادة هذا الشهر</span>
+              <div class="w-8 h-8 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-400">
+                <i data-lucide="award" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div>
+              <div id="kpi-best-habit" class="text-lg font-extrabold text-white truncate">—</div>
+              <div id="kpi-best-habit-rate" class="text-xs font-bold text-amber-400 mt-1">0% إنجاز</div>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">متوسط ساعات النوم</span>
+              <div class="w-8 h-8 rounded-lg bg-indigo-500/15 flex items-center justify-center text-indigo-400">
+                <i data-lucide="moon-star" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-baseline gap-1.5">
+                <span id="kpi-avg-sleep" class="text-3xl font-extrabold text-indigo-400">0.0</span>
+                <span class="text-xs text-slate-400">ساعة / ليلة</span>
+              </div>
+              <div id="kpi-sleep-quality" class="text-xs text-slate-400 mt-1">الجودة: — / 5</div>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-400">مهام الأسبوع</span>
+              <div class="w-8 h-8 rounded-lg bg-rose-500/15 flex items-center justify-center text-rose-400">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              </div>
+            </div>
+            <div>
+              <div class="flex items-center gap-3">
+                <span class="text-2xl font-extrabold text-emerald-400"><span id="kpi-tasks-done">0</span> <span class="text-xs font-medium text-slate-400">منجز</span></span>
+                <span class="text-slate-600">|</span>
+                <span class="text-2xl font-extrabold text-rose-400"><span id="kpi-tasks-rem">0</span> <span class="text-xs font-medium text-slate-400">متبقي</span></span>
+              </div>
+              <div id="kpi-tasks-total" class="text-xs text-slate-500 mt-1">إجمالي المهام: 0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Finances Summary Strip on Dashboard -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 flex items-center justify-center text-emerald-400">
+              <i data-lucide="wallet" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">ملخص المصاريف والدخل</h3>
+              <p class="text-[11px] text-slate-400">للشهر المختار (محوّل حسب سعر الصرف)</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-5 sm:gap-8">
+            <div>
+              <span class="text-[11px] text-slate-400 block">الدخل</span>
+              <div id="dash-fin-income" class="text-lg font-extrabold text-emerald-400">0</div>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block">المصاريف</span>
+              <div id="dash-fin-expense" class="text-lg font-extrabold text-rose-400">0</div>
+            </div>
+            <div>
+              <span class="text-[11px] text-slate-400 block">الصافي</span>
+              <div id="dash-fin-net" class="text-lg font-extrabold text-emerald-400">0</div>
+            </div>
+            <button type="button" onclick="switchTab('finances')" class="px-3.5 py-2 rounded-xl bg-bgBase border border-borderSubtle hover:border-emerald-500/50 text-xs font-bold text-slate-200 transition-all cursor-pointer">
+              التفاصيل ←
+            </button>
+          </div>
+        </div>
+
+        <!-- Charts Row 1 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col">
+            <div class="mb-4">
+              <h3 class="text-base font-bold text-white">تقدم العادات اليومي</h3>
+              <p class="text-xs text-slate-400">نسبة الالتزام بالعادات لكل يوم من أيام الشهر</p>
+            </div>
+            <div class="h-64 relative flex-1">
+              <canvas id="chart-daily-habits"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between">
+            <div class="mb-2">
+              <h3 class="text-base font-bold text-white">توزيع مهام الأسبوع</h3>
+              <p class="text-xs text-slate-400">المنجز مقابل المتبقي</p>
+            </div>
+            <div class="h-48 relative flex items-center justify-center">
+              <canvas id="chart-tasks-donut"></canvas>
+            </div>
+            <div class="flex items-center justify-center gap-6 mt-3 pt-3 border-t border-borderSubtle text-xs">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span class="text-slate-400">منجز: <strong id="donut-done-label" class="text-white">0</strong></span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span class="text-slate-400">متبقي: <strong id="donut-rem-label" class="text-white">0</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row 2: Sleep Trend + Active Goals -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col">
+            <div class="mb-4">
+              <h3 class="text-base font-bold text-white">مؤشر النوم خلال الشهر</h3>
+              <p class="text-xs text-slate-400">عدد ساعات النوم المسجلة يومياً</p>
+            </div>
+            <div class="h-60 relative flex-1">
+              <canvas id="chart-dashboard-sleep"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-white">الأهداف النشطة</h3>
+                <p class="text-xs text-slate-400">نسبة التقدم في الأهداف الحالية</p>
+              </div>
+              <button type="button" onclick="switchTab('goals')" class="text-xs font-bold text-amber-400 hover:underline cursor-pointer">
+                عرض الكل
+              </button>
+            </div>
+            <div id="dashboard-goals-list" class="space-y-4 flex-1 overflow-y-auto max-h-60 pl-1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. HABIT MATRIX VIEW ==================== -->
+      <section id="view-habits" class="tab-view hidden space-y-5 fade-in">
+        <!-- Add Habit Bar -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-4 sm:p-5">
+          <h3 class="text-base font-bold text-white mb-3 flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+            <span>إضافة عادة يومية جديدة</span>
+          </h3>
+          <form id="add-habit-form" class="flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="new-habit-title" required placeholder="اسم العادة (مثال: القراءة 30 دقيقة)..."
+              class="flex-1 bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+            <div class="flex items-center gap-2">
+              <label for="new-habit-target" class="text-xs text-slate-400 whitespace-nowrap">الهدف الشهري:</label>
+              <input type="number" id="new-habit-target" min="1" max="31" value="25" required
+                class="w-20 bg-bgBase border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white text-center focus:outline-none focus:border-emerald-500" />
+              <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer shrink-0">
+                إضافة
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Habit Matrix Table -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl overflow-hidden">
+          <div class="p-4 border-b border-borderSubtle flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-bold text-white">مصفوفة العادات الشهرية</h3>
+              <p class="text-xs text-slate-400">اسحب الجدول أفقياً لعرض جميع أيام الشهر</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-center border-collapse">
+              <thead id="habit-matrix-head" class="bg-[#101622] text-slate-400 border-b border-borderSubtle"></thead>
+              <tbody id="habit-matrix-body" class="divide-y divide-borderSubtle"></tbody>
+              <tfoot id="habit-matrix-foot" class="bg-[#101622] border-t border-borderSubtle font-bold text-slate-300"></tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 3. SLEEP LOG VIEW ==================== -->
+      <section id="view-sleep" class="tab-view hidden space-y-6 fade-in">
+        <!-- Summary Stats -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-4">
+            <span class="text-xs text-slate-400">متوسط الساعات</span>
+            <div id="sleep-stat-avg-hours" class="text-2xl font-extrabold text-indigo-400 mt-1">0.0 س</div>
+          </div>
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-4">
+            <span class="text-xs text-slate-400">متوسط الجودة</span>
+            <div id="sleep-stat-avg-quality" class="text-2xl font-extrabold text-amber-400 mt-1">0.0 / 5</div>
+          </div>
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-4">
+            <span class="text-xs text-slate-400">أفضل ليلة</span>
+            <div id="sleep-stat-best" class="text-2xl font-extrabold text-emerald-400 mt-1">—</div>
+          </div>
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-4">
+            <span class="text-xs text-slate-400">الليالي المسجلة</span>
+            <div id="sleep-stat-count" class="text-2xl font-extrabold text-white mt-1">0</div>
+          </div>
+        </div>
+
+        <!-- Input Form + Combo Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <!-- Sleep Entry Form -->
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+            <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+              <i data-lucide="plus-circle" class="w-4 h-4 text-indigo-400"></i>
+              <span id="sleep-form-title">تسجيل ليلة جديدة</span>
+            </h3>
+            <form id="sleep-form" class="space-y-4">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">التاريخ</label>
+                <input type="date" id="sleep-date" required
+                  class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">عدد ساعات النوم</label>
+                <input type="number" id="sleep-hours" step="0.25" min="0" max="24" value="7.5" required
+                  class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">جودة النوم (1 إلى 5)</label>
+                <div id="sleep-quality-picker" class="flex items-center gap-2">
+                  <!-- Stars generated by JS -->
+                </div>
+                <input type="hidden" id="sleep-quality" value="4" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1.5">ملاحظة قصيرة (اختياري)</label>
+                <input type="text" id="sleep-note" placeholder="مثال: نوم عميق ومريح"
+                  class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
+              </div>
+              <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer">
+                حفظ السجل
+              </button>
+            </form>
+          </div>
+
+          <!-- Sleep Combo Chart -->
+          <div class="lg:col-span-2 bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col">
+            <div class="mb-4">
+              <h3 class="text-base font-bold text-white">تحليل النوم خلال الشهر</h3>
+              <p class="text-xs text-slate-400">ساعات النوم (أعمدة) مقابل جودة النوم (خط)</p>
+            </div>
+            <div class="h-72 relative flex-1">
+              <canvas id="chart-sleep-combo"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Logged Entries Table -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl overflow-hidden">
+          <div class="p-4 border-b border-borderSubtle flex items-center justify-between">
+            <h3 class="text-base font-bold text-white">سجلات النوم للشهر المختار</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right">
+              <thead class="bg-[#101622] text-slate-400 text-xs">
+                <tr>
+                  <th class="px-4 py-3">التاريخ</th>
+                  <th class="px-4 py-3">الساعات</th>
+                  <th class="px-4 py-3">الجودة</th>
+                  <th class="px-4 py-3">ملاحظة</th>
+                  <th class="px-4 py-3 text-center">إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="sleep-table-body" class="divide-y divide-borderSubtle"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. WEEKLY TASKS VIEW ==================== -->
+      <section id="view-tasks" class="tab-view hidden space-y-5 fade-in">
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-white">مهام الأسبوع</h3>
+            <p class="text-xs text-slate-400">نظّم مهامك اليومية من السبت إلى الجمعة مع مؤشر إنجاز دائري لكل يوم</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="clearCompletedTasks()" class="text-xs px-3 py-2 rounded-xl bg-bgBase border border-borderSubtle text-rose-400 hover:bg-rose-500/10 transition-all flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>مسح المنجزة</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="weekly-tasks-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+          <!-- 7 Day Cards rendered by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== 5. GOALS VIEW ==================== -->
+      <section id="view-goals" class="tab-view hidden space-y-5 fade-in">
+        <!-- Create Goal Form -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+          <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+            <i data-lucide="target" class="w-4 h-4 text-amber-400"></i>
+            <span>إضافة هدف رئيسي جديد</span>
+          </h3>
+          <form id="add-goal-form" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <input type="text" id="new-goal-title" required placeholder="عنوان الهدف..."
+              class="sm:col-span-2 bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <input type="text" id="new-goal-category" placeholder="التصنيف (مثال: تعلّم)"
+              class="bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+            <div class="flex gap-2">
+              <input type="date" id="new-goal-date"
+                class="flex-1 bg-bgBase border border-borderSubtle rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500" />
+              <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer shrink-0">
+                إضافة
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Goals Cards Grid -->
+        <div id="goals-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== 6. TEACHING & LESSONS VIEW ==================== -->
+      <section id="view-teaching" class="tab-view hidden space-y-6 fade-in">
+        <!-- Teaching KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs text-slate-400">ساعات التدريس الأسبوعية</span>
+              <i data-lucide="clock" class="w-4 h-4 text-cyan-400"></i>
+            </div>
+            <div id="teaching-kpi-hours" class="text-3xl font-extrabold text-cyan-400">0</div>
+            <span class="text-xs text-slate-500">ساعة أسبوعياً</span>
+          </div>
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs text-slate-400">الدروس المكتملة</span>
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+            <div id="teaching-kpi-done" class="text-3xl font-extrabold text-emerald-400">0</div>
+            <span id="teaching-kpi-total" class="text-xs text-slate-500">من إجمالي 0 حصة</span>
+          </div>
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs text-slate-400">المجموعات / الطلاب الخصوصي</span>
+              <i data-lucide="users" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <div id="teaching-kpi-groups" class="text-3xl font-extrabold text-amber-400">0</div>
+            <span class="text-xs text-slate-500">جهات ومجموعات نشطة</span>
+          </div>
+        </div>
+
+        <!-- Add Lesson Form -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+          <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+            <i data-lucide="plus-circle" class="w-4 h-4 text-cyan-400"></i>
+            <span>إضافة حصة أو درس جديد</span>
+          </h3>
+          <form id="add-lesson-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <input type="text" id="lesson-title" required placeholder="عنوان الدرس / الجهة..."
+              class="lg:col-span-2 bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+            <select id="lesson-type" class="bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+              <option value="مدرسة">مدرسة</option>
+              <option value="معهد">معهد</option>
+              <option value="خصوصي">خصوصي</option>
+              <option value="محاضرة تطوعية">محاضرة تطوعية</option>
+            </select>
+            <input type="text" id="lesson-schedule" required placeholder="الأيام والوقت (مثال: الإثنين 8 ص)"
+              class="bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+            <input type="number" id="lesson-hours" step="0.5" min="0.5" value="2" required placeholder="الساعات"
+              class="bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white text-center focus:outline-none focus:border-cyan-500" title="عدد الساعات الأسبوعية" />
+            <button type="submit" class="bg-cyan-600 hover:bg-cyan-500 text-white py-2 rounded-xl text-sm font-bold transition-all cursor-pointer">
+              إضافة
+            </button>
+            <input type="text" id="lesson-notes" placeholder="ملاحظات سريعة: موضوع الدرس أو الواجب..."
+              class="sm:col-span-2 lg:col-span-6 bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+          </form>
+        </div>
+
+        <!-- Filter Pills -->
+        <div class="flex flex-wrap items-center gap-2" id="teaching-filters">
+          <button data-filter="الكل" class="teach-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-cyan-500/20 text-cyan-400 border border-cyan-500/40">الكل</button>
+          <button data-filter="مدرسة" class="teach-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-surface text-slate-400 border border-borderSubtle hover:text-white">مدرسة</button>
+          <button data-filter="معهد" class="teach-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-surface text-slate-400 border border-borderSubtle hover:text-white">معهد</button>
+          <button data-filter="خصوصي" class="teach-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-surface text-slate-400 border border-borderSubtle hover:text-white">خصوصي</button>
+          <button data-filter="محاضرة تطوعية" class="teach-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-surface text-slate-400 border border-borderSubtle hover:text-white">محاضرة تطوعية</button>
+        </div>
+
+        <!-- Lessons Grid -->
+        <div id="teaching-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ==================== 7. UNIVERSITY VIEW ==================== -->
+      <section id="view-university" class="tab-view hidden space-y-6 fade-in">
+        <!-- University KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs text-slate-400">المواد المسجلة</span>
+              <i data-lucide="book-open" class="w-4 h-4 text-violet-400"></i>
+            </div>
+            <div id="uni-kpi-courses" class="text-3xl font-extrabold text-violet-400">0</div>
+            <span class="text-xs text-slate-500">الهندسة الزراعية — جامعة دمشق</span>
+          </div>
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs text-slate-400">الامتحانات القادمة</span>
+              <i data-lucide="file-text" class="w-4 h-4 text-rose-400"></i>
+            </div>
+            <div id="uni-kpi-exams" class="text-3xl font-extrabold text-rose-400">0</div>
+            <span class="text-xs text-slate-500">قيد التحضير</span>
+          </div>
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs text-slate-400">المواعيد المعلقة</span>
+              <i data-lucide="calendar-clock" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <div id="uni-kpi-pending" class="text-3xl font-extrabold text-amber-400">0</div>
+            <span class="text-xs text-slate-500">إجمالي المواعيد غير المكتملة</span>
+          </div>
+        </div>
+
+        <!-- Section A: Lectures & Subjects Schedule -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-borderSubtle pb-3">
+            <div>
+              <h3 class="text-base font-bold text-white flex items-center gap-2">
+                <i data-lucide="book-open" class="w-4 h-4 text-violet-400"></i>
+                <span>الجدول الدراسي والمحاضرات</span>
+              </h3>
+              <p class="text-xs text-slate-400">تابع حضورك للمواد الأساسية واللغات</p>
+            </div>
+          </div>
+
+          <form id="add-course-form" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input type="text" id="course-name" required placeholder="اسم المادة..."
+              class="sm:col-span-2 bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-500" />
+            <input type="text" id="course-time" placeholder="الموعد / القاعة..."
+              class="bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-violet-500" />
+            <button type="submit" class="bg-violet-600 hover:bg-violet-500 text-white py-2 rounded-xl text-sm font-bold transition-all cursor-pointer">
+              إضافة مادة
+            </button>
+          </form>
+
+          <div id="uni-courses-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
+        <!-- Section B: Exams & Deadlines Tracker -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-5 space-y-4">
+          <div class="border-b border-borderSubtle pb-3">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="alarm-clock" class="w-4 h-4 text-rose-400"></i>
+              <span>الامتحانات والمواعيد</span>
+            </h3>
+            <p class="text-xs text-slate-400">عداد تنازلي تلقائي للأيام المتبقية مع الأولوية</p>
+          </div>
+
+          <form id="add-exam-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <input type="text" id="exam-title" required placeholder="الامتحان / الموعد (مثال: مذاكرة الوراثة)"
+              class="lg:col-span-2 bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
+            <input type="date" id="exam-date" required
+              class="bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-rose-500" />
+            <select id="exam-priority" class="bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-rose-500">
+              <option value="نظري" selected>نظري</option>
+              <option value="عملي">عملي</option>
+            </select>
+            <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white py-2 rounded-xl text-sm font-bold transition-all cursor-pointer">
+              إضافة موعد
+            </button>
+            <input type="text" id="exam-notes" placeholder="ملاحظات الامتحان (مثال: الفصول 1-4، التركيز على المسائل أو تقرير المختبر)..."
+              class="sm:col-span-2 lg:col-span-5 bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
+          </form>
+
+          <div id="uni-exams-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== 8. FINANCES VIEW ==================== -->
+      <section id="view-finances" class="tab-view hidden space-y-6 fade-in">
+        <!-- Header & Currency Switcher + Manual Exchange Rate -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
+              <span>المصاريف والدخل</span>
+            </h3>
+            <p class="text-xs text-slate-400">تتبع دخلك ومصاريفك الشهرية مع تحويل تلقائي حسب سعر الصرف اليدوي</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Manual Exchange Rate Control -->
+            <div class="flex items-center gap-2 bg-bgBase border border-borderSubtle rounded-xl px-3 py-1.5">
+              <label for="fin-exchange-rate" class="text-[11px] text-slate-400 font-medium whitespace-nowrap">سعر الصرف: 1$ =</label>
+              <input type="number" id="fin-exchange-rate" min="1" step="any" value="12000"
+                oninput="updateExchangeRate(this.value)"
+                class="w-20 bg-surface border border-borderSubtle rounded-lg px-2 py-0.5 text-xs font-bold text-emerald-400 text-center focus:outline-none focus:border-emerald-500" />
+              <span class="text-[11px] text-slate-400 font-medium">ل.س</span>
+            </div>
+            <!-- Display Currency Switcher -->
+            <div class="flex items-center gap-1.5 bg-bgBase border border-borderSubtle rounded-xl p-1">
+              <button type="button" onclick="setFinanceCurrency('ل.س')" id="curr-btn-syp"
+                class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer">ل.س</button>
+              <button type="button" onclick="setFinanceCurrency('$')" id="curr-btn-usd"
+                class="px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer">$</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Add Transaction Form -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-5 space-y-4">
+          <!-- Monthly Finance KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pb-4 border-b border-borderSubtle">
+            <div class="bg-bgBase/80 border border-borderSubtle rounded-xl p-3.5">
+              <span class="text-[11px] text-slate-400 block mb-1">إجمالي الدخل</span>
+              <div id="fin-kpi-income" class="text-xl sm:text-2xl font-extrabold text-emerald-400">0</div>
+            </div>
+            <div class="bg-bgBase/80 border border-borderSubtle rounded-xl p-3.5">
+              <span class="text-[11px] text-slate-400 block mb-1">إجمالي المصاريف</span>
+              <div id="fin-kpi-expense" class="text-xl sm:text-2xl font-extrabold text-rose-400">0</div>
+            </div>
+            <div class="bg-bgBase/80 border border-borderSubtle rounded-xl p-3.5">
+              <span class="text-[11px] text-slate-400 block mb-1">الصافي / المتبقي</span>
+              <div id="fin-kpi-net" class="text-xl sm:text-2xl font-extrabold text-white">0</div>
+            </div>
+            <div class="bg-bgBase/80 border border-borderSubtle rounded-xl p-3.5">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[11px] text-slate-400">نسبة الصرف</span>
+                <span id="fin-kpi-ratio" class="text-xs font-bold text-amber-400">0%</span>
+              </div>
+              <div class="w-full h-2 bg-surface rounded-full overflow-hidden mt-2">
+                <div id="fin-kpi-ratio-bar" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="plus-circle" class="w-4 h-4 text-emerald-400"></i>
+              <span>إضافة عملية مالية جديدة</span>
+            </h3>
+            <div class="flex items-center gap-1 bg-bgBase border border-borderSubtle rounded-xl p-1">
+              <button type="button" id="tx-type-expense" onclick="setTxFormType('expense')"
+                class="px-3.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-rose-500/20 text-rose-400">مصروف</button>
+              <button type="button" id="tx-type-income" onclick="setTxFormType('income')"
+                class="px-3.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-400 hover:text-white">دخل</button>
+            </div>
+          </div>
+          <form id="add-tx-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <input type="hidden" id="tx-type" value="expense" />
+            <div class="lg:col-span-2 flex items-center gap-1.5">
+              <input type="number" id="tx-amount" step="any" min="0.01" required placeholder="المبلغ"
+                class="flex-1 min-w-0 bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+              <select id="tx-currency" title="عملة العملية"
+                class="bg-bgBase border border-borderSubtle rounded-xl px-2.5 py-2.5 text-sm font-bold text-emerald-400 focus:outline-none focus:border-emerald-500 cursor-pointer shrink-0">
+                <option value="SYP">ل.س</option>
+                <option value="USD">$</option>
+              </select>
+            </div>
+            <select id="tx-category" required
+              class="bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
+            <input type="date" id="tx-date" required
+              class="bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <input type="text" id="tx-note" placeholder="ملاحظة / وصف مختصر..."
+              class="bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer">
+              حفظ العملية
+            </button>
+          </form>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col">
+            <div class="mb-4">
+              <h3 class="text-base font-bold text-white">توزيع المصاريف حسب التصنيف</h3>
+              <p class="text-xs text-slate-400">للشهر المختار</p>
+            </div>
+            <div class="h-64 relative flex-1 flex items-center justify-center">
+              <canvas id="chart-fin-categories"></canvas>
+            </div>
+          </div>
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col">
+            <div class="mb-4">
+              <h3 class="text-base font-bold text-white">مقارنة الدخل مقابل المصاريف</h3>
+              <p class="text-xs text-slate-400">للشهر المختار</p>
+            </div>
+            <div class="h-64 relative flex-1">
+              <canvas id="chart-fin-compare"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filterable Transactions Table -->
+        <div class="bg-surface border border-borderSubtle rounded-2xl overflow-hidden">
+          <div class="p-4 border-b border-borderSubtle flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" data-fin-filter="all" onclick="setFinFilter('all')" class="fin-filter-btn px-3 py-1 rounded-lg text-xs font-bold cursor-pointer">الكل</button>
+              <button type="button" data-fin-filter="income" onclick="setFinFilter('income')" class="fin-filter-btn px-3 py-1 rounded-lg text-xs font-bold cursor-pointer">دخل</button>
+              <button type="button" data-fin-filter="expense" onclick="setFinFilter('expense')" class="fin-filter-btn px-3 py-1 rounded-lg text-xs font-bold cursor-pointer">مصاريف</button>
+            </div>
+            <input type="text" id="fin-search" oninput="renderFinances()" placeholder="بحث في التصنيف أو الوصف..."
+              class="bg-bgBase border border-borderSubtle rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 w-full sm:w-56" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-right">
+              <thead class="bg-[#101622] text-slate-400 text-xs">
+                <tr>
+                  <th class="px-4 py-3">التاريخ</th>
+                  <th class="px-4 py-3">النوع</th>
+                  <th class="px-4 py-3">التصنيف</th>
+                  <th class="px-4 py-3">المبلغ</th>
+                  <th class="px-4 py-3">ملاحظة</th>
+                  <th class="px-4 py-3 text-center">حذف</th>
+                </tr>
+              </thead>
+              <tbody id="fin-table-body" class="divide-y divide-borderSubtle"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <!-- Mobile Bottom Navigation (Fixed, Horizontal Smooth Scroll, No 3-dots menu) -->
+  <nav id="mobile-nav" class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-surface/95 backdrop-blur-md border-t border-borderSubtle flex items-center gap-1 py-2 px-2 overflow-x-auto whitespace-nowrap no-scrollbar shadow-[0_-4px_20px_rgba(0,0,0,0.45)]" style="scroll-behavior: smooth; -webkit-overflow-scrolling: touch;">
+    <!-- Populated dynamically by renderNavigation() -->
+  </nav>
+
+  <!-- Tab Reorder Modal -->
+  <div id="tab-order-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-md p-6 space-y-4 shadow-2xl fade-in">
+      <div class="flex items-center justify-between border-b border-borderSubtle pb-3">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="arrow-up-down" class="w-5 h-5 text-emerald-400"></i>
+          <span>ترتيب التبويبات</span>
+        </h3>
+        <button onclick="closeTabOrderModal()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">
+        استخدم أسهم الصعود والنزول (▲ / ▼) لتغيير ترتيب التبويبات في القائمة الجانبية والشريط السفلي للموبايل. يتم الحفظ تلقائياً.
+      </p>
+      <div id="tab-order-list" class="space-y-2 max-h-80 overflow-y-auto pl-1">
+        <!-- Populated dynamically by renderTabOrderList() -->
+      </div>
+      <div class="flex items-center gap-2 pt-3 border-t border-borderSubtle">
+        <button onclick="resetTabOrder()" class="flex-1 flex items-center justify-center gap-2 bg-bgBase border border-borderSubtle hover:border-amber-500/50 text-amber-400 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>إعادة الترتيب الافتراضي</span>
+        </button>
+        <button onclick="closeTabOrderModal()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all cursor-pointer">
+          تم
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings / Backup Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-md p-6 space-y-5 shadow-2xl fade-in">
+      <div class="flex items-center justify-between border-b border-borderSubtle pb-3">
+        <h3 class="text-lg font-bold text-white flex items-center gap-2">
+          <i data-lucide="database" class="w-5 h-5 text-indigo-400"></i>
+          <span>البيانات والنسخ الاحتياطي</span>
+        </h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-400 leading-relaxed">
+        يتم حفظ جميع عاداتك ومهامك وسجلات نومك وأهدافك تلقائياً داخل متصفحك. يمكنك تصدير نسخة احتياطية كملف JSON أو استعادتها في أي وقت.
+      </p>
+
+      <div class="space-y-2.5">
+        <button onclick="exportData()" class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>تصدير نسخة احتياطية (JSON)</span>
+        </button>
+
+        <label class="w-full flex items-center justify-center gap-2 bg-bgBase border border-borderSubtle hover:border-indigo-500 text-slate-200 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer">
+          <i data-lucide="upload" class="w-4 h-4 text-indigo-400"></i>
+          <span>استيراد نسخة احتياطية</span>
+          <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)" />
+        </label>
+
+        <button onclick="resetToSampleData()" class="w-full flex items-center justify-center gap-2 bg-rose-500/10 border border-rose-500/30 hover:bg-rose-500/20 text-rose-400 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span>إعادة ضبط للبيانات التجريبية</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    // ==================== CONSTANTS & CONFIG ====================
+    const STORAGE_KEY = 'nezami_life_os_v1';
+    const MONTHS_AR = [
+      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+    ];
+    const WEEKDAYS_AR = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+    const TAB_ORDER_KEY = 'nasaq_tab_order_v1';
+    const DEFAULT_TAB_ORDER = ['dashboard', 'habits', 'sleep', 'tasks', 'goals', 'teaching', 'university', 'finances'];
+    const TAB_CONFIG = {
+      dashboard: { label: 'لوحة التحكم', mobileLabel: 'الرئيسية', icon: 'layout-dashboard' },
+      habits: { label: 'مصفوفة العادات', mobileLabel: 'العادات', icon: 'grid-3x3' },
+      sleep: { label: 'سجل النوم', mobileLabel: 'النوم', icon: 'moon-star' },
+      tasks: { label: 'مهام الأسبوع', mobileLabel: 'المهام', icon: 'check-square' },
+      goals: { label: 'الأهداف', mobileLabel: 'الأهداف', icon: 'target' },
+      teaching: { label: 'التدريس', mobileLabel: 'التدريس', icon: 'presentation' },
+      university: { label: 'الجامعة', mobileLabel: 'الجامعة', icon: 'graduation-cap' },
+      finances: { label: 'المصاريف', mobileLabel: 'المصاريف', icon: 'wallet' }
+    };
+    const TAB_META = {
+      dashboard: { title: 'لوحة التحكم', subtitle: 'ملخص الأداء والإنجازات للشهر المختار' },
+      habits: { title: 'مصفوفة العادات', subtitle: 'تتبع عاداتك اليومية ونسب الالتزام الشهرية' },
+      sleep: { title: 'سجل النوم', subtitle: 'راقب ساعات نومك وجودته لتحسين طاقتك' },
+      tasks: { title: 'مهام الأسبوع', subtitle: 'توزيع المهام اليومية من السبت إلى الجمعة' },
+      goals: { title: 'الأهداف', subtitle: 'قسّم أهدافك الكبيرة إلى خطوات عملية قابلة للتنفيذ' },
+      teaching: { title: 'التدريس والدروس', subtitle: 'إدارة جدول الحصص، الدروس الخصوصية، والملاحظات' },
+      university: { title: 'الجامعة', subtitle: 'كلية الهندسة الزراعية — جامعة دمشق' },
+      finances: { title: 'المصاريف والدخل', subtitle: 'إدارة الميزانية الشخصية والتدفقات النقدية الشهرية' }
+    };
+    const EXPENSE_CATEGORIES = ['طعام', 'مواصلات', 'جامعة ودراسة', 'جيم ومكملات', 'إنترنت واشتراكات', 'شخصي', 'أخرى'];
+    const INCOME_CATEGORIES = ['تدريس مدارس/معهد', 'دروس خصوصية', 'عمل حر', 'أخرى'];
+    let activeTeachingFilter = 'الكل';
+    let activeFinFilter = 'all';
+    let dailyHabitsChart = null;
+    let tasksDonutChart = null;
+    let dashboardSleepChart = null;
+    let sleepComboChart = null;
+    let finCategoriesChart = null;
+    let finCompareChart = null;
+
+    // Global date & active tab state
+    const now = new Date();
+    let selectedYear = now.getFullYear();
+    let selectedMonth = now.getMonth();
+    let activeTab = 'dashboard';
+
+    // Set Chart.js global defaults for dark theme + Arabic font
+    Chart.defaults.color = '#94a3b8';
+    Chart.defaults.font.family = 'Tajawal, sans-serif';
+    Chart.defaults.borderColor = '#232f45';
+
+    // ==================== INITIAL SAMPLE DATA ====================
+    function createSampleData() {
+      const mKey = getMonthKey(selectedYear, selectedMonth);
+      const y = selectedYear;
+      const mStr = String(selectedMonth + 1).padStart(2, '0');
+      const maxDay = Math.min(now.getDate(), 20);
+
+      const habits = [
+        { id: 'h1', title: 'القراءة ٣٠ دقيقة', target: 25, logs: {} },
+        { id: 'h2', title: 'التمرين الرياضي', target: 20, logs: {} },
+        { id: 'h3', title: 'شرب ٢ لتر ماء', target: 30, logs: {} },
+        { id: 'h4', title: 'مراجعة اللغة الإنجليزية', target: 22, logs: {} },
+        { id: 'h5', title: 'النوم قبل ١٢', target: 24, logs: {} },
+        { id: 'h6', title: 'التخطيط لليوم', target: 28, logs: {} }
+      ];
+
+      // Seed realistic habit logs for the current month
+      habits.forEach((h, idx) => {
+        h.logs[mKey] = {};
+        for (let d = 1; d <= Math.max(12, maxDay); d++) {
+          const threshold = [0.75, 0.65, 0.9, 0.6, 0.7, 0.85][idx];
+          if (((d * 7 + idx * 13) % 10) / 10 < threshold) {
+            h.logs[mKey][d] = true;
+          }
+        }
+      });
+
+      // Seed realistic sleep logs
+      const sleepLogs = [];
+      const sampleHours = [7.5, 6.5, 8.0, 7.0, 6.0, 8.5, 7.5, 7.0, 8.0, 6.5, 7.5, 8.0];
+      const sampleQual  = [4,   3,   5,   4,   2,   5,   4,   4,   5,   3,   4,   5];
+      const sampleNotes = [
+        'نوم مريح وهادئ', 'سهر قليلاً', 'أفضل ليلة هذا الأسبوع', 'استيقاظ مبكر بنشاط',
+        'نوم متقطع', 'نوم عميق', 'جيد جداً', 'طبيعي', 'ممتاز', 'إرهاق خفيف', 'نوم منتظم', 'نشاط عالي صباحاً'
+      ];
+      for (let i = 0; i < sampleHours.length; i++) {
+        const dayStr = String(i + 1).padStart(2, '0');
+        sleepLogs.push({
+          id: 's' + (i + 1),
+          date: `${y}-${mStr}-${dayStr}`,
+          hours: sampleHours[i],
+          quality: sampleQual[i],
+          note: sampleNotes[i]
+        });
+      }
+
+      // Seed weekly tasks
+      const weeklyTasks = {
+        'السبت': [
+          { id: 't1', text: 'مراجعة خطة الأسبوع', done: true },
+          { id: 't2', text: 'ترتيب المكتب ومساحة العمل', done: true },
+          { id: 't3', text: 'شراء مستلزمات المنزل', done: false }
+        ],
+        'الأحد': [
+          { id: 't4', text: 'إنهاء تقرير العمل الأسبوعي', done: true },
+          { id: 't5', text: 'اجتماع الفريق الساعة ١٠', done: true },
+          { id: 't6', text: 'مراجعة رسائل البريد الإلكتروني', done: false }
+        ],
+        'الإثنين': [
+          { id: 't7', text: 'تمرين رياضي صباحي', done: true },
+          { id: 't8', text: 'دراسة درس إنجليزي جديد', done: false },
+          { id: 't9', text: 'تسليم التصميم المبدئي', done: true }
+        ],
+        'الثلاثاء': [
+          { id: 't10', text: 'قراءة فصل من الكتاب', done: true },
+          { id: 't11', text: 'مراجعة الحسابات والمصاريف', done: false }
+        ]
+      };
+
+      // Seed Finances Data (Realistic Damascus SYP + USD)
+      const finances = {
+        currency: 'ل.س',
+        exchangeRate: 12000,
+        transactions: [
+          { id: 'tx1', type: 'income', amount: 1500000, currency: 'SYP', category: 'تدريس مدارس/معهد', date: `${y}-${mStr}-02`, note: 'راتب جلسات المعهد والمدرسة' },
+          { id: 'tx2', type: 'income', amount: 50, currency: 'USD', category: 'دروس خصوصية', date: `${y}-${mStr}-08`, note: 'دروس خصوصية الطالب H' },
+          { id: 'tx3', type: 'expense', amount: 250000, currency: 'SYP', category: 'جيم ومكملات', date: `${y}-${mStr}-04`, note: 'اشتراك الجيم + كرياتين' },
+          { id: 'tx4', type: 'expense', amount: 120000, currency: 'SYP', category: 'مواصلات', date: `${y}-${mStr}-05`, note: 'مواصلات للجامعة والتدريس' },
+          { id: 'tx5', type: 'expense', amount: 85000, currency: 'SYP', category: 'جامعة ودراسة', date: `${y}-${mStr}-09`, note: 'طباعة نوط الوراثة والمجترات' },
+          { id: 'tx6', type: 'expense', amount: 140000, currency: 'SYP', category: 'طعام', date: `${y}-${mStr}-11`, note: 'وجبات غداء وقهوة' },
+          { id: 'tx7', type: 'expense', amount: 75000, currency: 'SYP', category: 'إنترنت واشتراكات', date: `${y}-${mStr}-12`, note: 'باقة إنترنت شهرية' }
+        ]
+      };
+
+      // Seed Goals
+      const goals = [
+        {
+          id: 'g1',
+          title: 'إتقان تصميم واجهات المستخدم (UI/UX)',
+          category: 'تطوير مهني',
+          targetDate: `${y}-${mStr}-28`,
+          steps: [
+            { id: 'gs1', text: 'اختيار الكورس المناسب', done: true },
+            { id: 'gs2', text: 'تحديد مواعيد المذاكرة الأسبوعية', done: true },
+            { id: 'gs3', text: 'تعلّم أساسيات الألوان والخطوط', done: true },
+            { id: 'gs4', text: 'تنفيذ مشروع تطبيقي بسيط', done: false },
+            { id: 'gs5', text: 'إضافة المشروع لملف الأعمال', done: false }
+          ]
+        },
+        {
+          id: 'g2',
+          title: 'إنهاء قراءة ٤ كتب هذا الربع',
+          category: 'ثقافة ومعرفة',
+          targetDate: `${y}-12-31`,
+          steps: [
+            { id: 'gs6', text: 'الكتاب الأول: العادات الذرية', done: true },
+            { id: 'gs7', text: 'الكتاب الثاني: العمل العميق', done: true },
+            { id: 'gs8', text: 'الكتاب الثالث: فن اللامبالاة', done: false },
+            { id: 'gs9', text: 'الكتاب الرابع: التفكير السريع والبطيء', done: false }
+          ]
+        },
+        {
+          id: 'g3',
+          title: 'بناء روتين صحي مستدام',
+          category: 'صحة ولياقة',
+          targetDate: `${y}-${mStr}-30`,
+          steps: [
+            { id: 'gs10', text: 'الالتزام بشرب ٢ لتر ماء يومياً', done: true },
+            { id: 'gs11', text: 'تثبيت وقت النوم قبل ١٢', done: false },
+            { id: 'gs12', text: 'المشي ٨٠٠٠ خطوة يومياً', done: true }
+          ]
+        }
+      ];
+
+      // Seed Teaching Lessons (Realistic Context)
+      const teachingLessons = [
+        {
+          id: 'tl1',
+          title: 'المدرسة — لغة إنكليزية (ابتدائي / إعدادي / ثانوي)',
+          type: 'مدرسة',
+          schedule: 'الإثنين والخميس | 8:00 ص - 2:00 م',
+          hours: 12,
+          status: 'قادمة',
+          notes: 'تحضير وحدات القواعد ومراجعة أوراق العمل للطلاب'
+        },
+        {
+          id: 'tl2',
+          title: 'GART A2.1 — محطة الإذاعة والتلفزيون',
+          type: 'معهد',
+          schedule: 'الإثنين، الثلاثاء، الأربعاء | 2:00 م - 4:00 م',
+          hours: 6,
+          status: 'قادمة',
+          notes: 'محادثة عملية + تمرين استماع من المنهاج'
+        },
+        {
+          id: 'tl3',
+          title: 'درس خصوصي — الطالب H',
+          type: 'خصوصي',
+          schedule: 'السبت 2:00 م، الأحد 7:30 م',
+          hours: 3,
+          status: 'مكتملة',
+          notes: 'مراجعة الأزمنة الأساسية وحل أسئلة الامتحان'
+        },
+        {
+          id: 'tl4',
+          title: 'محاضرة تطوعية — English 1 & 2 (جامعة دمشق)',
+          type: 'محاضرة تطوعية',
+          schedule: 'الأربعاء | 11:00 ص',
+          hours: 2,
+          status: 'قادمة',
+          notes: 'شرح نصوص علمية ومصطلحات جامعية لطلاب الكلية'
+        }
+      ];
+
+      // Seed University Data (Damascus University - Agricultural Engineering)
+      const addDays = (n) => {
+        const d = new Date();
+        d.setDate(d.getDate() + n);
+        return d.toISOString().split('T')[0];
+      };
+      const universityCourses = [
+        { id: 'uc1', name: 'البيئة', time: 'الأحد 10:00 ص', attended: true },
+        { id: 'uc2', name: 'الوراثة', time: 'الثلاثاء 9:00 ص', attended: false },
+        { id: 'uc3', name: 'المجترات', time: 'الأربعاء 12:00 م', attended: true },
+        { id: 'uc4', name: 'English 1 & 2', time: 'الخميس 10:00 ص', attended: true }
+      ];
+      const universityExams = [
+        { id: 'ue1', title: 'مذاكرة الوراثة العملية', date: addDays(5), priority: 'عملي', notes: 'تقرير المختبر + فحص العينات', done: false },
+        { id: 'ue2', title: 'تسليم حلقة بحث البيئة', date: addDays(12), priority: 'عملي', notes: 'مراجعة المصادر وتنسيق العرض', done: false },
+        { id: 'ue3', title: 'امتحان المجترات النظري', date: addDays(21), priority: 'نظري', notes: 'الفصول 1-4، التركيز على المسائل', done: false },
+        { id: 'ue4', title: 'مراجعة نصوص English 2', date: addDays(2), priority: 'نظري', notes: 'المصطلحات العلمية والترجمة', done: true }
+      ];
+
+      return { habits, sleepLogs, weeklyTasks, goals, teachingLessons, universityCourses, universityExams, finances };
+    }
+
+    // ==================== STORAGE HELPERS ====================
+    let appData = loadData();
+
+    function getMonthKey(year, monthIndex) {
+      return `${year}-${String(monthIndex + 1).padStart(2, '0')}`;
+    }
+
+    function getDaysInMonth(year, monthIndex) {
+      return new Date(year, monthIndex + 1, 0).getDate();
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const fallback = createSampleData();
+          return {
+            ...fallback,
+            ...parsed,
+            teachingLessons: parsed.teachingLessons || fallback.teachingLessons,
+            universityCourses: parsed.universityCourses || fallback.universityCourses,
+            universityExams: parsed.universityExams || fallback.universityExams,
+            finances: parsed.finances || fallback.finances
+          };
+        }
+      } catch (e) {
+        console.error('Error loading localStorage:', e);
+      }
+      const sample = createSampleData();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sample));
+      return sample;
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+      } catch (e) {
+        console.error('Error saving localStorage:', e);
+      }
+    }
+
+    // ==================== TOAST NOTIFICATIONS ====================
+    function showToast(message, type = 'success', actionLabel = null, onAction = null) {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300',
+        info: 'bg-indigo-500/15 border-indigo-500/40 text-indigo-300',
+        danger: 'bg-rose-500/15 border-rose-500/40 text-rose-300'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border backdrop-blur-md text-xs font-bold shadow-lg flex items-center gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = message;
+      el.appendChild(msgSpan);
+
+      if (actionLabel && typeof onAction === 'function') {
+        const actionBtn = document.createElement('button');
+        actionBtn.type = 'button';
+        actionBtn.textContent = actionLabel;
+        actionBtn.className = 'px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold transition-all cursor-pointer shrink-0';
+        actionBtn.onclick = () => {
+          onAction();
+          el.remove();
+        };
+        el.appendChild(actionBtn);
+      }
+
+      container.appendChild(el);
+      const duration = actionLabel ? 5000 : 2400;
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateX(-16px)';
+        setTimeout(() => el.remove(), 300);
+      }, duration);
+    }
+
+    // ==================== GEMINI SMART ASSISTANT ====================
+    function useSmartExample(text) {
+      const input = document.getElementById('smart-input');
+      if (input) {
+        input.value = text;
+        input.focus();
+      }
+    }
+
+    async function callGeminiWithBackoff(payload, retries = 3) {
+      const apiKey = ""; // Canvas provides this automatically at runtime
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      for (let i = 0; i < retries; i++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            if (response.status === 429 && i < retries - 1) {
+              await new Promise(res => setTimeout(res, Math.pow(2, i) * 1000));
+              continue;
+            }
+            throw new Error(`HTTP ${response.status}`);
+          }
+          return await response.json();
+        } catch (err) {
+          if (i === retries - 1) throw err;
+          await new Promise(res => setTimeout(res, Math.pow(2, i) * 1000));
+        }
+      }
+    }
+
+    async function handleSmartAdd(userText) {
+      const btn = document.getElementById('smart-submit-btn');
+      const btnText = document.getElementById('smart-btn-text');
+      const spinner = document.getElementById('smart-spinner');
+      const input = document.getElementById('smart-input');
+
+      btn.disabled = true;
+      btnText.textContent = 'جاري التحليل...';
+      spinner.classList.remove('hidden');
+
+      const systemPrompt = `أنت مساعد ذكي داخل تطبيق إنتاجية عربي يُسمى "نسق Nasaq".
+تاريخ اليوم المرجعي هو: 2026-12-20 (الأحد، 20 ديسمبر 2026).
+مهمتك تحليل النص العربي للمستخدم وإرجاع كائن JSON صالح فقط (بدون أي نص إضافي أو علامات markdown) يصنّف الإضافة في واحدة من الفئات التالية:
+1. "exam": لامتحان أو مذاكرة جامعية. الحقول: { "category": "exam", "title": "...", "date": "YYYY-MM-DD", "type": "نظري" أو "عملي", "notes": "..." }
+2. "teaching": لحصة أو درس تدريس. الحقول: { "category": "teaching", "title": "...", "day": "...", "time": "...", "type": "مدرسة" أو "معهد" أو "خصوصي" أو "محاضرة تطوعية", "hours": رقم, "notes": "..." }
+3. "task": لمهمة أسبوعية. الحقول: { "category": "task", "title": "...", "day": "السبت"|"الأحد"|"الإثنين"|"الثلاثاء"|"الأربعاء"|"الخميس"|"الجمعة" }
+4. "sleep": لتسجيل نوم. الحقول: { "category": "sleep", "date": "YYYY-MM-DD", "hours": رقم, "quality": رقم من 1 إلى 5, "note": "..." }
+5. "habit": لعادة يومية. الحقول: { "category": "habit", "name": "...", "target": رقم }
+7. "finance": لمصروف أو دخل مالي. الحقول: { "category": "finance", "type": "expense" أو "income", "amount": رقم, "currency": "USD" أو "SYP", "txCategory": "...", "date": "YYYY-MM-DD", "note": "..." }
+   - إذا ذكر المستخدم "$", "دولار", أو "USD" فاستخدم "USD"، وإلا استخدم "SYP".
+   - تصنيفات المصروف: طعام، مواصلات، جامعة ودراسة، جيم ومكملات، إنترنت واشتراكات، شخصي، أخرى
+   - تصنيفات الدخل: تدريس مدارس/معهد، دروس خصوصية، عمل حر، أخرى
+
+إذا لم يذكر المستخدم التاريخ لامتحان أو نوم أو عملية مالية فاستخدم تاريخ اليوم 2026-12-20.
+إذا لم يذكر المستخدم اليوم لمهمة فاستخدم "الأحد".
+أرجع JSON فقط.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userText }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json'
+        }
+      };
+
+      try {
+        const result = await callGeminiWithBackoff(payload);
+        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('Empty response');
+
+        const parsed = JSON.parse(rawText.replace(/```json|```/g, '').trim());
+        let addedTab = 'dashboard';
+        let confirmMsg = '';
+
+        if (parsed.category === 'exam') {
+          const examType = parsed.type === 'عملي' ? 'عملي' : 'نظري';
+          appData.universityExams.push({
+            id: 'ue_' + Date.now(),
+            title: parsed.title || userText,
+            date: parsed.date || '2026-12-20',
+            priority: examType,
+            notes: parsed.notes || '',
+            done: false
+          });
+          addedTab = 'university';
+          confirmMsg = `تمت إضافة امتحان "${parsed.title}" (${examType}) إلى تبويبة الجامعة`;
+        } else if (parsed.category === 'teaching') {
+          const sched = [parsed.day, parsed.time].filter(Boolean).join(' | ') || 'موعد مرن';
+          const allowedTypes = ['مدرسة', 'معهد', 'خصوصي', 'محاضرة تطوعية'];
+          const tType = allowedTypes.includes(parsed.type) ? parsed.type : 'خصوصي';
+          appData.teachingLessons.unshift({
+            id: 'tl_' + Date.now(),
+            title: parsed.title || userText,
+            type: tType,
+            schedule: sched,
+            hours: Number(parsed.hours) || 2,
+            status: 'قادمة',
+            notes: parsed.notes || ''
+          });
+          addedTab = 'teaching';
+          confirmMsg = `تمت إضافة حصة "${parsed.title}" إلى تبويبة التدريس`;
+        } else if (parsed.category === 'task') {
+          const day = WEEKDAYS_AR.includes(parsed.day) ? parsed.day : 'الأحد';
+          if (!appData.weeklyTasks[day]) appData.weeklyTasks[day] = [];
+          appData.weeklyTasks[day].push({
+            id: 't_' + Date.now(),
+            text: parsed.title || userText,
+            done: false
+          });
+          addedTab = 'tasks';
+          confirmMsg = `تمت إضافة مهمة "${parsed.title}" ليوم ${day} في تبويبة المهام`;
+        } else if (parsed.category === 'sleep') {
+          const date = parsed.date || '2026-12-20';
+          const hours = Number(parsed.hours) || 7;
+          const quality = Math.min(5, Math.max(1, parseInt(parsed.quality, 10) || 4));
+          const existingIdx = appData.sleepLogs.findIndex(s => s.date === date);
+          if (existingIdx >= 0) {
+            appData.sleepLogs[existingIdx] = { ...appData.sleepLogs[existingIdx], hours, quality, note: parsed.note || '' };
+          } else {
+            appData.sleepLogs.push({ id: 's_' + Date.now(), date, hours, quality, note: parsed.note || '' });
+          }
+          addedTab = 'sleep';
+          confirmMsg = `تم تسجيل نوم ${hours} ساعات (جودة ${quality}/5) في تبويبة سجل النوم`;
+        } else if (parsed.category === 'habit') {
+          appData.habits.push({
+            id: 'h_' + Date.now(),
+            title: parsed.name || userText,
+            target: Math.max(1, Math.min(31, parseInt(parsed.target, 10) || 25)),
+            logs: {}
+          });
+          addedTab = 'habits';
+          confirmMsg = `تمت إضافة عادة "${parsed.name}" إلى مصفوفة العادات`;
+        } else if (parsed.category === 'goal') {
+          const steps = Array.isArray(parsed.steps)
+            ? parsed.steps.map((st, idx) => ({ id: 'gs_' + Date.now() + '_' + idx, text: String(st), done: false }))
+            : [];
+          appData.goals.push({
+            id: 'g_' + Date.now(),
+            title: parsed.title || userText,
+            category: 'عام',
+            targetDate: '2026-12-31',
+            steps
+          });
+          addedTab = 'goals';
+          confirmMsg = `تمت إضافة هدف "${parsed.title}" إلى تبويبة الأهداف`;
+        } else if (parsed.category === 'finance') {
+          if (!appData.finances) appData.finances = { currency: 'ل.س', exchangeRate: 12000, transactions: [] };
+          const txType = parsed.type === 'income' ? 'income' : 'expense';
+          const txCurrency = parsed.currency === 'USD' ? 'USD' : 'SYP';
+          const allowedCats = txType === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+          const txCat = allowedCats.includes(parsed.txCategory) ? parsed.txCategory : 'أخرى';
+          const amount = Math.abs(Number(parsed.amount) || 0);
+          const date = parsed.date || '2026-12-20';
+          appData.finances.transactions.unshift({
+            id: 'tx_' + Date.now(),
+            type: txType,
+            amount,
+            currency: txCurrency,
+            category: txCat,
+            date,
+            note: parsed.note || userText
+          });
+          addedTab = 'finances';
+          const typeAr = txType === 'income' ? 'دخل' : 'مصروف';
+          confirmMsg = `تمت إضافة ${typeAr} بقيمة ${formatAmountWithCurrency(amount, txCurrency)} (${txCat}) إلى تبويبة المصاريف`;
+        } else {
+          throw new Error('Unknown category');
+        }
+
+        saveData();
+        renderAll();
+        input.value = '';
+        showToast(confirmMsg, 'success', 'عرض في التبويبة', () => switchTab(addedTab));
+      } catch (err) {
+        console.error('Smart assistant error:', err);
+        showToast('تعذر فهم الطلب أو الاتصال بـ Gemini. حاول صياغته بشكل أوضح.', 'danger');
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = 'إضافة ذكية ✨';
+        spinner.classList.add('hidden');
+      }
+    }
+
+    document.getElementById('add-habit-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = document.getElementById('smart-input').value.trim();
+      if (!text) return;
+      handleSmartAdd(text);
+    });
+
+    // ==================== NAVIGATION & SELECTORS ====================
+    function getTabOrder() {
+      try {
+        const raw = localStorage.getItem(TAB_ORDER_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            const valid = parsed.filter(id => DEFAULT_TAB_ORDER.includes(id));
+            const missing = DEFAULT_TAB_ORDER.filter(id => !valid.includes(id));
+            return [...valid, ...missing];
+          }
+        }
+      } catch (e) {
+        console.warn('Could not read tab order:', e);
+      }
+      return [...DEFAULT_TAB_ORDER];
+    }
+
+    function saveTabOrder(order) {
+      try {
+        localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(order));
+      } catch (e) {
+        console.warn('Could not save tab order:', e);
+      }
+    }
+
+    function renderNavigation() {
+      const order = getTabOrder();
+      const desktopNav = document.getElementById('desktop-nav');
+      const mobileNav = document.getElementById('mobile-nav');
+
+      if (desktopNav) {
+        desktopNav.innerHTML = order.map(tabId => {
+          const cfg = TAB_CONFIG[tabId];
+          const isActive = tabId === activeTab;
+          const cls = isActive
+            ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 transition-all cursor-pointer'
+            : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-400 hover:bg-surfaceHover hover:text-white transition-all border border-transparent cursor-pointer';
+          return `<button data-tab="${tabId}" onclick="switchTab('${tabId}')" class="${cls}">
+            <i data-lucide="${cfg.icon}" class="w-4 h-4"></i>
+            <span>${cfg.label}</span>
+          </button>`;
+        }).join('');
+      }
+
+      if (mobileNav) {
+        const tabsHtml = order.map(tabId => {
+          const cfg = TAB_CONFIG[tabId];
+          const isActive = tabId === activeTab;
+          const cls = isActive
+            ? 'nav-btn-mobile flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 shrink-0 min-w-[60px] transition-all cursor-pointer'
+            : 'nav-btn-mobile flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-medium text-slate-400 border border-transparent shrink-0 min-w-[60px] transition-all cursor-pointer';
+          return `<button data-tab="${tabId}" onclick="switchTab('${tabId}')" class="${cls}">
+            <i data-lucide="${cfg.icon}" class="w-4 h-4"></i>
+            <span>${cfg.mobileLabel}</span>
+          </button>`;
+        }).join('');
+        mobileNav.innerHTML = tabsHtml + `<button onclick="openTabOrderModal()" title="ترتيب التبويبات" class="flex flex-col items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-medium text-emerald-400 bg-bgBase/80 border border-borderSubtle shrink-0 min-w-[54px] cursor-pointer">
+          <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+          <span>ترتيب</span>
+        </button>`;
+      }
+      lucide.createIcons();
+    }
+
+    function openTabOrderModal() {
+      renderTabOrderList();
+      document.getElementById('tab-order-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeTabOrderModal() {
+      document.getElementById('tab-order-modal').classList.add('hidden');
+    }
+
+    function renderTabOrderList() {
+      const order = getTabOrder();
+      const listEl = document.getElementById('tab-order-list');
+      if (!listEl) return;
+      listEl.innerHTML = order.map((tabId, idx) => {
+        const cfg = TAB_CONFIG[tabId];
+        return `
+          <div class="flex items-center justify-between gap-2 bg-bgBase border border-borderSubtle rounded-xl px-3.5 py-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-xs font-bold text-slate-500 w-5 text-center">${idx + 1}</span>
+              <i data-lucide="${cfg.icon}" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+              <span class="text-sm font-bold text-white truncate">${cfg.label}</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="moveTab(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}
+                class="w-8 h-8 rounded-lg bg-surface border border-borderSubtle text-slate-200 hover:border-emerald-500 hover:text-emerald-400 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-xs font-bold cursor-pointer" title="تحريك لأعلى">
+                ▲
+              </button>
+              <button type="button" onclick="moveTab(${idx}, 1)" ${idx === order.length - 1 ? 'disabled' : ''}
+                class="w-8 h-8 rounded-lg bg-surface border border-borderSubtle text-slate-200 hover:border-emerald-500 hover:text-emerald-400 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center text-xs font-bold cursor-pointer" title="تحريك لأسفل">
+                ▼
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function moveTab(index, direction) {
+      const order = getTabOrder();
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= order.length) return;
+      [order[index], order[targetIndex]] = [order[targetIndex], order[index]];
+      saveTabOrder(order);
+      renderTabOrderList();
+      renderNavigation();
+    }
+
+    function resetTabOrder() {
+      saveTabOrder([...DEFAULT_TAB_ORDER]);
+      renderTabOrderList();
+      renderNavigation();
+      showToast('تمت إعادة الترتيب الافتراضي للتبويبات', 'info');
+    }
+
+    function initSelectors() {
+      const mSel = document.getElementById('month-select');
+      const ySel = document.getElementById('year-select');
+      mSel.innerHTML = MONTHS_AR.map((m, i) => `<option value="${i}" ${i === selectedMonth ? 'selected' : ''}>${m}</option>`).join('');
+      const years = [2024, 2025, 2026, 2027, 2028];
+      if (!years.includes(selectedYear)) years.push(selectedYear);
+      ySel.innerHTML = years.sort().map(y => `<option value="${y}" ${y === selectedYear ? 'selected' : ''}>${y}</option>`).join('');
+
+      mSel.addEventListener('change', (e) => {
+        selectedMonth = parseInt(e.target.value, 10);
+        renderAll();
+      });
+      ySel.addEventListener('change', (e) => {
+        selectedYear = parseInt(e.target.value, 10);
+        renderAll();
+      });
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tab-view').forEach(v => v.classList.add('hidden'));
+      const target = document.getElementById(`view-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      // Update header meta
+      document.getElementById('page-title').textContent = TAB_META[tabId].title;
+      document.getElementById('page-subtitle').textContent = TAB_META[tabId].subtitle;
+
+      renderNavigation();
+
+      renderAll();
+      lucide.createIcons();
+    }
+
+    // ==================== 1. DASHBOARD RENDERING ====================
+    function renderDashboard() {
+      const mKey = getMonthKey(selectedYear, selectedMonth);
+      const daysInMonth = getDaysInMonth(selectedYear, selectedMonth);
+
+      // Calculate habit KPIs
+      let totalDone = 0;
+      let totalTarget = 0;
+      let bestHabit = null;
+      let bestRate = -1;
+
+      appData.habits.forEach(h => {
+        const logs = (h.logs && h.logs[mKey]) ? h.logs[mKey] : {};
+        const doneCount = Object.values(logs).filter(Boolean).length;
+        const rate = h.target > 0 ? Math.min(100, Math.round((doneCount / h.target) * 100)) : 0;
+        totalDone += doneCount;
+        totalTarget += h.target;
+        if (rate > bestRate) {
+          bestRate = rate;
+          bestHabit = h.title;
+        }
+      });
+
+      const overallHabitRate = totalTarget > 0 ? Math.min(100, Math.round((totalDone / totalTarget) * 100)) : 0;
+      document.getElementById('kpi-habit-rate').textContent = `${overallHabitRate}%`;
+      document.getElementById('kpi-habit-bar').style.width = `${overallHabitRate}%`;
+      document.getElementById('kpi-best-habit').textContent = bestHabit || 'لا توجد عادات';
+      document.getElementById('kpi-best-habit-rate').textContent = bestHabit ? `${bestRate}% إنجاز` : '0%';
+
+      // Sleep KPIs for selected month
+      const monthSleep = appData.sleepLogs
+        .filter(s => s.date.startsWith(mKey))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const avgSleep = monthSleep.length
+        ? (monthSleep.reduce((a, b) => a + Number(b.hours), 0) / monthSleep.length).toFixed(1)
+        : '0.0';
+      const avgQual = monthSleep.length
+        ? (monthSleep.reduce((a, b) => a + Number(b.quality), 0) / monthSleep.length).toFixed(1)
+        : '—';
+      document.getElementById('kpi-avg-sleep').textContent = avgSleep;
+      document.getElementById('kpi-sleep-quality').textContent = `الجودة: ${avgQual} / 5`;
+
+      // Weekly Tasks KPIs
+      let tasksDone = 0;
+      let tasksRem = 0;
+      WEEKDAYS_AR.forEach(day => {
+        const list = appData.weeklyTasks[day] || [];
+        list.forEach(t => { if (t.done) tasksDone++; else tasksRem++; });
+      });
+      document.getElementById('kpi-tasks-done').textContent = tasksDone;
+      document.getElementById('kpi-tasks-rem').textContent = tasksRem;
+      document.getElementById('kpi-tasks-total').textContent = `إجمالي المهام: ${tasksDone + tasksRem}`;
+      document.getElementById('donut-done-label').textContent = tasksDone;
+      document.getElementById('donut-rem-label').textContent = tasksRem;
+
+      // Active Goals list on Dashboard
+      const goalsList = document.getElementById('dashboard-goals-list');
+      if (appData.goals.length === 0) {
+        goalsList.innerHTML = `<p class="text-xs text-slate-500 text-center py-8">لا توجد أهداف مسجلة حالياً.</p>`;
+      } else {
+        goalsList.innerHTML = appData.goals.map(g => {
+          const total = g.steps.length;
+          const done = g.steps.filter(s => s.done).length;
+          const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-slate-200 truncate pl-2">${escapeHtml(g.title)}</span>
+                <span class="font-bold text-amber-400 shrink-0">${pct}%</span>
+              </div>
+              <div class="w-full h-2 bg-bgBase rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-l from-amber-500 to-emerald-500 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Finances Summary on Dashboard
+      const finData = getMonthlyFinances();
+      document.getElementById('dash-fin-income').textContent = formatMoney(finData.income);
+      document.getElementById('dash-fin-expense').textContent = formatMoney(finData.expense);
+      const netEl = document.getElementById('dash-fin-net');
+      netEl.textContent = formatMoney(finData.net);
+      netEl.className = `text-lg font-extrabold ${finData.net >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      // ---- Chart 1: Daily Habit Progress Bar Chart ----
+      const dailyLabels = [];
+      const dailyRates = [];
+      const totalHabitsCount = appData.habits.length;
+      for (let d = 1; d <= daysInMonth; d++) {
+        dailyLabels.push(d);
+        if (totalHabitsCount === 0) {
+          dailyRates.push(0);
+        } else {
+          let doneOnDay = 0;
+          appData.habits.forEach(h => {
+            if (h.logs && h.logs[mKey] && h.logs[mKey][d]) doneOnDay++;
+          });
+          dailyRates.push(Math.round((doneOnDay / totalHabitsCount) * 100));
+        }
+      }
+
+      if (dailyHabitsChart) dailyHabitsChart.destroy();
+      const ctxDaily = document.getElementById('chart-daily-habits').getContext('2d');
+      dailyHabitsChart = new Chart(ctxDaily, {
+        type: 'bar',
+        data: {
+          labels: dailyLabels,
+          datasets: [{
+            label: 'نسبة الإنجاز %',
+            data: dailyRates,
+            backgroundColor: 'rgba(16, 185, 129, 0.75)',
+            hoverBackgroundColor: '#10b981',
+            borderRadius: 6,
+            maxBarThickness: 18
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              rtl: true,
+              backgroundColor: '#182030',
+              borderColor: '#232f45',
+              borderWidth: 1,
+              callbacks: { label: (ctx) => ` الإنجاز: ${ctx.raw}%` }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 100,
+              ticks: { callback: v => v + '%' },
+              grid: { color: '#1e293b' }
+            },
+            x: {
+              grid: { display: false }
+            }
+          }
+        }
+      });
+
+      // ---- Chart 2: Tasks Donut Chart ----
+      if (tasksDonutChart) tasksDonutChart.destroy();
+      const ctxDonut = document.getElementById('chart-tasks-donut').getContext('2d');
+      tasksDonutChart = new Chart(ctxDonut, {
+        type: 'doughnut',
+        data: {
+          labels: ['منجز', 'متبقي'],
+          datasets: [{
+            data: (tasksDone === 0 && tasksRem === 0) ? [0, 1] : [tasksDone, tasksRem],
+            backgroundColor: ['#10b981', '#f43f5e'],
+            borderWidth: 0,
+            hoverOffset: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '72%',
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              rtl: true,
+              backgroundColor: '#182030',
+              borderColor: '#232f45',
+              borderWidth: 1
+            }
+          }
+        }
+      });
+
+      // ---- Chart 3: Dashboard Sleep Trend ----
+      if (dashboardSleepChart) dashboardSleepChart.destroy();
+      const ctxDashSleep = document.getElementById('chart-dashboard-sleep').getContext('2d');
+      dashboardSleepChart = new Chart(ctxDashSleep, {
+        type: 'line',
+        data: {
+          labels: monthSleep.map(s => s.date.slice(8)),
+          datasets: [{
+            label: 'ساعات النوم',
+            data: monthSleep.map(s => s.hours),
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99, 102, 241, 0.15)',
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true,
+            pointBackgroundColor: '#6366f1',
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              rtl: true,
+              backgroundColor: '#182030',
+              borderColor: '#232f45',
+              borderWidth: 1,
+              callbacks: { label: (ctx) => ` ${ctx.raw} ساعة` }
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, max: 12, grid: { color: '#1e293b' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // ==================== 6. TEACHING & LESSONS RENDERING ====================
+    function renderTeaching() {
+      const lessons = appData.teachingLessons || [];
+      const totalHours = lessons.reduce((acc, l) => acc + (parseFloat(l.hours) || 0), 0);
+      const doneCount = lessons.filter(l => l.status === 'مكتملة').length;
+      document.getElementById('teaching-kpi-hours').textContent = totalHours % 1 === 0 ? totalHours : totalHours.toFixed(1);
+      document.getElementById('teaching-kpi-done').textContent = doneCount;
+      document.getElementById('teaching-kpi-total').textContent = `من إجمالي ${lessons.length} حصة`;
+      document.getElementById('teaching-kpi-groups').textContent = lessons.length;
+
+      // Filter buttons styling
+      document.querySelectorAll('.teach-filter-btn').forEach(btn => {
+        if (btn.dataset.filter === activeTeachingFilter) {
+          btn.className = 'teach-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-cyan-500/20 text-cyan-400 border border-cyan-500/40';
+        } else {
+          btn.className = 'teach-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer bg-surface text-slate-400 border border-borderSubtle hover:text-white';
+        }
+      });
+
+      const filtered = activeTeachingFilter === 'الكل'
+        ? lessons
+        : lessons.filter(l => l.type === activeTeachingFilter);
+
+      const grid = document.getElementById('teaching-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-surface border border-borderSubtle rounded-2xl p-8 text-center text-slate-500 text-sm">لا توجد حصص ضمن هذا التصنيف.</div>`;
+        return;
+      }
+
+      const typeColors = {
+        'مدرسة': 'bg-emerald-500/15 text-emerald-400',
+        'معهد': 'bg-cyan-500/15 text-cyan-400',
+        'خصوصي': 'bg-amber-500/15 text-amber-400',
+        'محاضرة تطوعية': 'bg-violet-500/15 text-violet-400'
+      };
+      const statusColors = {
+        'قادمة': 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+        'مكتملة': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        'ملغاة': 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+      };
+
+      grid.innerHTML = filtered.map(l => `
+        <div class="bg-surface border border-borderSubtle rounded-2xl p-5 space-y-3 hover:border-cyan-500/30 transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${typeColors[l.type] || 'bg-slate-700 text-slate-200'}">${escapeHtml(l.type)}</span>
+                <span class="text-[11px] text-slate-400 font-medium">${l.hours} س / أسبوعياً</span>
+              </div>
+              <h4 class="text-sm sm:text-base font-bold text-white">${escapeHtml(l.title)}</h4>
+              <p class="text-xs text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-cyan-400"></i>
+                <span>${escapeHtml(l.schedule)}</span>
+              </p>
+            </div>
+            <button onclick="deleteLesson('${l.id}')" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition-colors cursor-pointer shrink-0" title="حذف">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2 border-t border-borderSubtle/60">
+            <span class="text-[11px] text-slate-400">الحالة:</span>
+            <select onchange="updateLessonStatus('${l.id}', this.value)"
+              class="text-xs font-bold px-2.5 py-1 rounded-lg border bg-bgBase focus:outline-none cursor-pointer ${statusColors[l.status] || statusColors['قادمة']}">
+              <option value="قادمة" ${l.status === 'قادمة' ? 'selected' : ''}>قادمة</option>
+              <option value="مكتملة" ${l.status === 'مكتملة' ? 'selected' : ''}>مكتملة</option>
+              <option value="ملغاة" ${l.status === 'ملغاة' ? 'selected' : ''}>ملغاة</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[10px] text-slate-500">موضوع الدرس / الواجب / ملاحظات:</label>
+            <input type="text" value="${escapeHtml(l.notes || '')}"
+              onchange="updateLessonNotes('${l.id}', this.value)"
+              placeholder="اكتب ملاحظة سريعة..."
+              class="w-full bg-bgBase border border-borderSubtle rounded-xl px-3 py-1.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500" />
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    document.querySelectorAll('.teach-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTeachingFilter = btn.dataset.filter;
+        renderTeaching();
+      });
+    });
+
+    document.getElementById('add-lesson-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('lesson-title').value.trim();
+      const type = document.getElementById('lesson-type').value;
+      const schedule = document.getElementById('lesson-schedule').value.trim();
+      const hours = parseFloat(document.getElementById('lesson-hours').value) || 2;
+      const notes = document.getElementById('lesson-notes').value.trim();
+      if (!title || !schedule) return;
+      appData.teachingLessons.unshift({
+        id: 'tl_' + Date.now(),
+        title, type, schedule, hours, status: 'قادمة', notes
+      });
+      e.target.reset();
+      document.getElementById('lesson-hours').value = 2;
+      saveData();
+      renderTeaching();
+      showToast('تمت إضافة الحصة بنجاح');
+    });
+
+    function updateLessonStatus(id, status) {
+      const lesson = appData.teachingLessons.find(l => l.id === id);
+      if (lesson) lesson.status = status;
+      saveData();
+      renderTeaching();
+    }
+
+    function updateLessonNotes(id, notes) {
+      const lesson = appData.teachingLessons.find(l => l.id === id);
+      if (lesson) lesson.notes = notes;
+      saveData();
+      showToast('تم حفظ الملاحظة', 'info');
+    }
+
+    function deleteLesson(id) {
+      appData.teachingLessons = appData.teachingLessons.filter(l => l.id !== id);
+      saveData();
+      renderTeaching();
+      showToast('تم حذف الحصة', 'danger');
+    }
+
+    // ==================== 7. UNIVERSITY RENDERING ====================
+    function getDaysRemaining(dateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function formatCountdown(days) {
+      if (days < 0) return `فات منذ ${Math.abs(days)} يوم`;
+      if (days === 0) return 'اليوم!';
+      if (days === 1) return 'غداً';
+      if (days === 2) return 'بعد يومين';
+      return `متبقي ${days} يوم`;
+    }
+
+    function renderUniversity() {
+      const courses = appData.universityCourses || [];
+      const exams = appData.universityExams || [];
+
+      const pendingExams = exams.filter(e => !e.done);
+      document.getElementById('uni-kpi-courses').textContent = courses.length;
+      document.getElementById('uni-kpi-exams').textContent = pendingExams.length;
+      document.getElementById('uni-kpi-pending').textContent = pendingExams.length;
+
+      // Courses grid
+      const cGrid = document.getElementById('uni-courses-grid');
+      if (courses.length === 0) {
+        cGrid.innerHTML = `<p class="col-span-full text-xs text-slate-500 text-center py-6">لا توجد مواد مضافة.</p>`;
+      } else {
+        cGrid.innerHTML = courses.map(c => `
+          <div class="bg-bgBase border border-borderSubtle rounded-xl p-3.5 flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2.5 cursor-pointer min-w-0 flex-1">
+              <input type="checkbox" class="habit-check shrink-0" ${c.attended ? 'checked' : ''}
+                onchange="toggleCourseAttendance('${c.id}', this.checked)" />
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white truncate">${escapeHtml(c.name)}</div>
+                <div class="text-[11px] text-slate-400 truncate">${escapeHtml(c.time || 'موعد مرن')} • ${c.attended ? '<span class="text-emerald-400">حاضر</span>' : '<span class="text-slate-500">لم يُسجل</span>'}</div>
+              </div>
+            </label>
+            <button onclick="deleteCourse('${c.id}')" class="text-slate-600 hover:text-rose-400 p-1 cursor-pointer shrink-0">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `).join('');
+      }
+
+      // Exams & Deadlines list
+      const eList = document.getElementById('uni-exams-list');
+      if (exams.length === 0) {
+        eList.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">لا توجد امتحانات أو مواعيد.</p>`;
+      } else {
+        const sorted = [...exams].sort((a, b) => Number(a.done) - Number(b.done) || a.date.localeCompare(b.date));
+        const prioColors = {
+          'نظري': 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30',
+          'عملي': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+        };
+        eList.innerHTML = sorted.map(e => {
+          const days = getDaysRemaining(e.date);
+          const countColor = e.done ? 'bg-emerald-500/15 text-emerald-400' : (days <= 3 ? 'bg-rose-500/20 text-rose-400' : 'bg-violet-500/15 text-violet-300');
+          return `
+            <div class="bg-bgBase border border-borderSubtle rounded-xl p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-[200px]">
+                  <input type="checkbox" class="habit-check shrink-0" ${e.done ? 'checked' : ''}
+                    onchange="toggleExamDone('${e.id}', this.checked)" />
+                  <div class="min-w-0">
+                    <div class="text-sm font-bold ${e.done ? 'line-through text-slate-500' : 'text-white'}">${escapeHtml(e.title)}</div>
+                    <div class="text-[11px] text-slate-400">${e.date} • ${e.done ? 'تم' : 'قيد التحضير'}</div>
+                  </div>
+                </label>
+                <div class="flex items-center gap-2">
+                  <span class="text-[10px] px-2.5 py-0.5 rounded-full border font-bold ${prioColors[e.priority] || prioColors['نظري']}">${escapeHtml(e.priority)}</span>
+                  <span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold ${countColor}">${e.done ? 'منجز ✓' : formatCountdown(days)}</span>
+                  <button onclick="deleteExam('${e.id}')" class="text-slate-600 hover:text-rose-400 p-1 cursor-pointer">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                  </button>
+                </div>
+              </div>
+              <input type="text" value="${escapeHtml(e.notes || '')}"
+                onchange="updateExamNotes('${e.id}', this.value)"
+                placeholder="أضف ملاحظة لهذا الامتحان..."
+                class="w-full bg-surface/60 border border-borderSubtle/70 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-rose-500" />
+            </div>
+          `;
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
+    document.getElementById('add-course-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('course-name').value.trim();
+      const time = document.getElementById('course-time').value.trim();
+      if (!name) return;
+      appData.universityCourses.push({ id: 'uc_' + Date.now(), name, time, attended: false });
+      e.target.reset();
+      saveData();
+      renderUniversity();
+      showToast('تمت إضافة المادة');
+    });
+
+    function toggleCourseAttendance(id, attended) {
+      const c = appData.universityCourses.find(x => x.id === id);
+      if (c) c.attended = attended;
+      saveData();
+      renderUniversity();
+    }
+
+    function deleteCourse(id) {
+      appData.universityCourses = appData.universityCourses.filter(x => x.id !== id);
+      saveData();
+      renderUniversity();
+      showToast('تم حذف المادة', 'danger');
+    }
+
+    document.getElementById('add-exam-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('exam-title').value.trim();
+      const date = document.getElementById('exam-date').value;
+      const priority = document.getElementById('exam-priority').value;
+      const notes = document.getElementById('exam-notes').value.trim();
+      if (!title || !date) return;
+      appData.universityExams.push({ id: 'ue_' + Date.now(), title, date, priority, notes, done: false });
+      e.target.reset();
+      saveData();
+      renderUniversity();
+      showToast('تمت إضافة الموعد الجامعي');
+    });
+
+    function updateExamNotes(id, notes) {
+      const ex = appData.universityExams.find(x => x.id === id);
+      if (ex) ex.notes = notes;
+      saveData();
+      showToast('تم حفظ ملاحظة الامتحان', 'info');
+    }
+
+    function toggleExamDone(id, done) {
+      const ex = appData.universityExams.find(x => x.id === id);
+      if (ex) ex.done = done;
+      saveData();
+      renderUniversity();
+    }
+
+    function deleteExam(id) {
+      appData.universityExams = appData.universityExams.filter(x => x.id !== id);
+      saveData();
+      renderUniversity();
+      showToast('تم حذف الموعد', 'danger');
+    }
+
+    // ==================== 8. FINANCES RENDERING ====================
+    function getExchangeRate() {
+      const rate = Number(appData.finances && appData.finances.exchangeRate);
+      return rate > 0 ? rate : 12000;
+    }
+
+    function getDisplayCurrencyCode() {
+      const curr = (appData.finances && appData.finances.currency) || 'ل.س';
+      return (curr === '$' || curr === 'USD') ? 'USD' : 'SYP';
+    }
+
+    function convertAmount(amount, fromCurrency, toCurrency) {
+      const num = Number(amount) || 0;
+      const from = (fromCurrency === 'USD' || fromCurrency === '$') ? 'USD' : 'SYP';
+      const to = (toCurrency === 'USD' || toCurrency === '$') ? 'USD' : 'SYP';
+      const rate = getExchangeRate();
+      if (from === to) return num;
+      if (from === 'USD' && to === 'SYP') return num * rate;
+      if (from === 'SYP' && to === 'USD') return num / rate;
+      return num;
+    }
+
+    function formatAmountWithCurrency(amount, currencyCode) {
+      const isUsd = currencyCode === 'USD' || currencyCode === '$';
+      const num = Number(amount) || 0;
+      const formatted = isUsd
+        ? num.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })
+        : Math.round(num).toLocaleString('en-US');
+      return `${formatted} ${isUsd ? '$' : 'ل.س'}`;
+    }
+
+    function formatMoney(amount) {
+      return formatAmountWithCurrency(amount, getDisplayCurrencyCode());
+    }
+
+    function updateExchangeRate(value) {
+      const num = parseFloat(value);
+      if (!num || num <= 0) return;
+      if (!appData.finances) appData.finances = { currency: 'ل.س', exchangeRate: 12000, transactions: [] };
+      appData.finances.exchangeRate = num;
+      saveData();
+      renderFinances();
+      if (typeof renderDashboard === 'function' && activeTab === 'dashboard') renderDashboard();
+    }
+
+    function getMonthlyFinances() {
+      const mKey = getMonthKey(selectedYear, selectedMonth);
+      const displayCode = getDisplayCurrencyCode();
+      const txs = (appData.finances && appData.finances.transactions) ? appData.finances.transactions : [];
+      const monthTxs = txs.filter(t => t.date && t.date.startsWith(mKey));
+      let income = 0;
+      let expense = 0;
+      monthTxs.forEach(t => {
+        const txCurr = t.currency || 'SYP';
+        const converted = convertAmount(t.amount, txCurr, displayCode);
+        if (t.type === 'income') income += converted;
+        else expense += converted;
+      });
+      const net = income - expense;
+      const ratio = income > 0 ? Math.round((expense / income) * 100) : (expense > 0 ? 100 : 0);
+      return { monthTxs, income, expense, net, ratio };
+    }
+
+    function setFinanceCurrency(curr) {
+      if (!appData.finances) appData.finances = { currency: curr, exchangeRate: 12000, transactions: [] };
+      appData.finances.currency = curr;
+      saveData();
+      renderAll();
+    }
+
+    function setTxFormType(type) {
+      document.getElementById('tx-type').value = type;
+      const expBtn = document.getElementById('tx-type-expense');
+      const incBtn = document.getElementById('tx-type-income');
+      const catSel = document.getElementById('tx-category');
+      if (type === 'income') {
+        incBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-emerald-500/20 text-emerald-400';
+        expBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-400 hover:text-white';
+        catSel.innerHTML = INCOME_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+      } else {
+        expBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer bg-rose-500/20 text-rose-400';
+        incBtn.className = 'px-3.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer text-slate-400 hover:text-white';
+        catSel.innerHTML = EXPENSE_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+      }
+    }
+
+    function setFinFilter(filter) {
+      activeFinFilter = filter;
+      renderFinances();
+    }
+
+    function renderFinances() {
+      const displayCode = getDisplayCurrencyCode();
+      const curr = displayCode === 'USD' ? '$' : 'ل.س';
+      const sypBtn = document.getElementById('curr-btn-syp');
+      const usdBtn = document.getElementById('curr-btn-usd');
+      if (sypBtn && usdBtn) {
+        sypBtn.className = `px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${displayCode === 'SYP' ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-400 hover:text-white'}`;
+        usdBtn.className = `px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${displayCode === 'USD' ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-400 hover:text-white'}`;
+      }
+
+      const rateInput = document.getElementById('fin-exchange-rate');
+      if (rateInput && document.activeElement !== rateInput) {
+        rateInput.value = getExchangeRate();
+      }
+
+      const dateInput = document.getElementById('tx-date');
+      if (dateInput && !dateInput.value) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+      }
+      const catSel = document.getElementById('tx-category');
+      if (catSel && catSel.options.length === 0) {
+        setTxFormType(document.getElementById('tx-type').value || 'expense');
+      }
+
+      const { monthTxs, income, expense, net, ratio } = getMonthlyFinances();
+      document.getElementById('fin-kpi-income').textContent = formatMoney(income);
+      document.getElementById('fin-kpi-expense').textContent = formatMoney(expense);
+      const netEl = document.getElementById('fin-kpi-net');
+      netEl.textContent = formatMoney(net);
+      netEl.className = `text-2xl font-extrabold ${net >= 0 ? 'text-white' : 'text-rose-400'}`;
+      document.getElementById('fin-kpi-ratio').textContent = `${ratio}%`;
+      document.getElementById('fin-kpi-ratio-bar').style.width = `${Math.min(100, ratio)}%`;
+
+      // Filter buttons
+      document.querySelectorAll('.fin-filter-btn').forEach(btn => {
+        const isActive = btn.dataset.finFilter === activeFinFilter;
+        btn.className = `fin-filter-btn px-3 py-1 rounded-lg text-xs font-bold cursor-pointer transition-all ${isActive ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-bgBase text-slate-400 border border-borderSubtle hover:text-white'}`;
+      });
+
+      const searchVal = (document.getElementById('fin-search')?.value || '').trim().toLowerCase();
+      const filteredTxs = monthTxs
+        .filter(t => activeFinFilter === 'all' || t.type === activeFinFilter)
+        .filter(t => !searchVal || (t.category || '').toLowerCase().includes(searchVal) || (t.note || '').toLowerCase().includes(searchVal))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const tbody = document.getElementById('fin-table-body');
+      if (filteredTxs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-slate-500">لا توجد عمليات مالية مطابقة في هذا الشهر.</td></tr>`;
+      } else {
+        tbody.innerHTML = filteredTxs.map(t => {
+          const txCurr = (t.currency === 'USD' || t.currency === '$') ? 'USD' : 'SYP';
+          const origStr = formatAmountWithCurrency(t.amount, txCurr);
+          const convertedVal = convertAmount(t.amount, txCurr, displayCode);
+          const convHtml = txCurr !== displayCode
+            ? `<div class="text-[10px] text-slate-500 font-normal mt-0.5">≈ ${formatAmountWithCurrency(convertedVal, displayCode)}</div>`
+            : '';
+          const currBadge = txCurr === 'USD'
+            ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 mr-1">$</span>'
+            : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-700/60 text-slate-300 mr-1">ل.س</span>';
+          return `
+          <tr class="hover:bg-surfaceHover/60 transition-colors">
+            <td class="px-4 py-3 text-slate-300 whitespace-nowrap">${t.date}</td>
+            <td class="px-4 py-3">
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold ${t.type === 'income' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'}">
+                ${t.type === 'income' ? 'دخل' : 'مصروف'}
+              </span>
+            </td>
+            <td class="px-4 py-3 font-medium text-slate-200">${escapeHtml(t.category)}</td>
+            <td class="px-4 py-3 font-bold ${t.type === 'income' ? 'text-emerald-400' : 'text-rose-400'} whitespace-nowrap">
+              <div>${origStr}${currBadge}</div>
+              ${convHtml}
+            </td>
+            <td class="px-4 py-3 text-slate-400 text-xs">${escapeHtml(t.note || '—')}</td>
+            <td class="px-4 py-3 text-center">
+              <button onclick="deleteTransaction('${t.id}')" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition-colors cursor-pointer">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+        }).join('');
+      }
+
+      // Doughnut Chart: Expenses by Category (converted to display currency)
+      const catTotals = {};
+      monthTxs.filter(t => t.type === 'expense').forEach(t => {
+        const txCurr = t.currency || 'SYP';
+        const converted = convertAmount(t.amount, txCurr, displayCode);
+        catTotals[t.category] = (catTotals[t.category] || 0) + converted;
+      });
+      const catLabels = Object.keys(catTotals);
+      const catValues = Object.values(catTotals);
+
+      if (finCategoriesChart) finCategoriesChart.destroy();
+      const ctxCat = document.getElementById('chart-fin-categories').getContext('2d');
+      finCategoriesChart = new Chart(ctxCat, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['لا توجد مصاريف'],
+          datasets: [{
+            data: catValues.length ? catValues : [1],
+            backgroundColor: catValues.length
+              ? ['#f43f5e', '#f59e0b', '#6366f1', '#10b981', '#06b6d4', '#a855f7', '#64748b']
+              : ['#27272a'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { position: 'bottom', rtl: true, labels: { boxWidth: 12, padding: 10 } }
+          }
+        }
+      });
+
+      // Bar Chart: Income vs Expenses
+      if (finCompareChart) finCompareChart.destroy();
+      const ctxCmp = document.getElementById('chart-fin-compare').getContext('2d');
+      finCompareChart = new Chart(ctxCmp, {
+        type: 'bar',
+        data: {
+          labels: ['الدخل', 'المصاريف'],
+          datasets: [{
+            label: curr,
+            data: [income, expense],
+            backgroundColor: ['rgba(16, 185, 129, 0.8)', 'rgba(244, 63, 94, 0.8)'],
+            borderRadius: 10,
+            maxBarThickness: 64
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#1e293b' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      lucide.createIcons();
+    }
+
+    document.getElementById('add-tx-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const type = document.getElementById('tx-type').value;
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const currency = document.getElementById('tx-currency').value === 'USD' ? 'USD' : 'SYP';
+      const category = document.getElementById('tx-category').value;
+      const date = document.getElementById('tx-date').value;
+      const note = document.getElementById('tx-note').value.trim();
+      if (!amount || amount <= 0 || !date) return;
+      if (!appData.finances) appData.finances = { currency: 'ل.س', exchangeRate: 12000, transactions: [] };
+      appData.finances.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        type, amount, currency, category, date, note
+      });
+      document.getElementById('tx-amount').value = '';
+      document.getElementById('tx-note').value = '';
+      saveData();
+      renderFinances();
+      showToast(type === 'income' ? 'تمت إضافة الدخل بنجاح' : 'تمت إضافة المصروف بنجاح');
+    });
+
+    function deleteTransaction(id) {
+      if (!appData.finances) return;
+      appData.finances.transactions = appData.finances.transactions.filter(t => t.id !== id);
+      saveData();
+      renderFinances();
+      showToast('تم حذف العملية', 'danger');
+    }
+
+    // ==================== 2. HABIT MATRIX RENDERING ====================
+    function renderHabits() {
+      const mKey = getMonthKey(selectedYear, selectedMonth);
+      const daysInMonth = getDaysInMonth(selectedYear, selectedMonth);
+      const isCurrentMonth = selectedYear === now.getFullYear() && selectedMonth === now.getMonth();
+      const todayDate = now.getDate();
+
+      // Header
+      let headHtml = `<tr>
+        <th class="sticky-right-col px-4 py-3 text-right min-w-[180px] text-xs font-bold text-white bg-[#101622] border-l border-borderSubtle">العادة</th>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const isToday = isCurrentMonth && d === todayDate;
+        const dayOfWeek = new Date(selectedYear, selectedMonth, d).getDay(); // 5=Fri, 6=Sat
+        const isWeekend = dayOfWeek === 5 || dayOfWeek === 6;
+        const thClass = isToday
+          ? 'bg-emerald-500/20 text-emerald-300 font-extrabold border-x border-emerald-500/40'
+          : (isWeekend ? 'bg-slate-800/40 text-slate-300' : '');
+        headHtml += `<th class="px-1.5 py-3 text-[11px] font-medium min-w-[36px] ${thClass}">${d}</th>`;
+      }
+      headHtml += `
+        <th class="px-3 py-3 text-xs font-bold text-emerald-400">المنجز</th>
+        <th class="px-3 py-3 text-xs font-bold text-amber-400">الهدف</th>
+        <th class="px-3 py-3 text-xs font-bold min-w-[110px]">النسبة</th>
+        <th class="px-3 py-3 text-xs font-bold text-rose-400">حذف</th>
+      </tr>`;
+      document.getElementById('habit-matrix-head').innerHTML = headHtml;
+
+      // Body
+      const body = document.getElementById('habit-matrix-body');
+      if (appData.habits.length === 0) {
+        body.innerHTML = `<tr><td colspan="${daysInMonth + 5}" class="py-10 text-slate-500">لا توجد عادات بعد. أضف عادتك الأولى من الأعلى!</td></tr>`;
+        document.getElementById('habit-matrix-foot').innerHTML = '';
+        return;
+      }
+
+      const dailyTotals = Array(daysInMonth + 1).fill(0);
+      body.innerHTML = appData.habits.map(h => {
+        const logs = (h.logs && h.logs[mKey]) ? h.logs[mKey] : {};
+        let doneCount = 0;
+        let row = `<tr class="hover:bg-surfaceHover/60 transition-colors">
+          <td class="sticky-right-col px-4 py-2.5 text-right font-bold text-slate-200 text-xs sm:text-sm whitespace-nowrap bg-surface border-l border-borderSubtle">${escapeHtml(h.title)}</td>`;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const checked = !!logs[d];
+          if (checked) {
+            doneCount++;
+            dailyTotals[d]++;
+          }
+          const isToday = isCurrentMonth && d === todayDate;
+          const tdBg = isToday ? 'bg-emerald-500/10 border-x border-emerald-500/20' : '';
+          row += `<td class="px-1 py-2 ${tdBg}">
+            <input type="checkbox" class="habit-check" ${checked ? 'checked' : ''}
+              onchange="toggleHabit('${h.id}', ${d}, this.checked)" />
+          </td>`;
+        }
+        const pct = h.target > 0 ? Math.min(100, Math.round((doneCount / h.target) * 100)) : 0;
+        const barColor = pct >= 80 ? 'bg-emerald-500' : (pct >= 50 ? 'bg-amber-500' : 'bg-rose-500');
+        row += `
+          <td class="px-3 py-2 font-bold text-emerald-400">${doneCount}</td>
+          <td class="px-3 py-2 text-amber-400 font-medium">${h.target}</td>
+          <td class="px-3 py-2">
+            <div class="flex items-center gap-2 justify-center">
+              <div class="w-14 h-1.5 bg-bgBase rounded-full overflow-hidden">
+                <div class="h-full ${barColor} rounded-full" style="width:${pct}%"></div>
+              </div>
+              <span class="text-xs font-bold text-slate-200 w-8">${pct}%</span>
+            </div>
+          </td>
+          <td class="px-3 py-2">
+            <button onclick="deleteHabit('${h.id}')" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition-colors cursor-pointer" title="حذف العادة">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>`;
+        return row;
+      }).join('');
+
+      // Footer summary row
+      let footHtml = `<tr>
+        <td class="sticky-right-col px-4 py-3 text-right text-xs text-white bg-[#101622] border-l border-borderSubtle">المجموع اليومي</td>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const isToday = isCurrentMonth && d === todayDate;
+        footHtml += `<td class="px-1 py-3 text-xs ${isToday ? 'bg-emerald-500/20 text-emerald-300' : ''}">${dailyTotals[d] || 0}</td>`;
+      }
+      footHtml += `<td colspan="4" class="px-3 py-3 text-xs text-slate-400 font-normal">إجمالي العادات: ${appData.habits.length}</td></tr>`;
+      document.getElementById('habit-matrix-foot').innerHTML = footHtml;
+      lucide.createIcons();
+    }
+
+    function toggleHabit(habitId, day, isChecked) {
+      const mKey = getMonthKey(selectedYear, selectedMonth);
+      const habit = appData.habits.find(h => h.id === habitId);
+      if (!habit) return;
+      if (!habit.logs) habit.logs = {};
+      if (!habit.logs[mKey]) habit.logs[mKey] = {};
+      habit.logs[mKey][day] = isChecked;
+      saveData();
+      renderHabits();
+    }
+
+    document.getElementById('add-habit-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById('new-habit-title');
+      const targetInput = document.getElementById('new-habit-target');
+      const title = titleInput.value.trim();
+      const target = Math.max(1, Math.min(31, parseInt(targetInput.value, 10) || 20));
+      if (!title) return;
+      appData.habits.push({
+        id: 'h_' + Date.now(),
+        title,
+        target,
+        logs: {}
+      });
+      titleInput.value = '';
+      saveData();
+      renderHabits();
+      showToast('تمت إضافة العادة بنجاح');
+    });
+
+    function deleteHabit(habitId) {
+      appData.habits = appData.habits.filter(h => h.id !== habitId);
+      saveData();
+      renderHabits();
+      showToast('تم حذف العادة', 'danger');
+    }
+
+    // ==================== 3. SLEEP LOG RENDERING ====================
+    function initSleepQualityPicker() {
+      const picker = document.getElementById('sleep-quality-picker');
+      const currentVal = parseInt(document.getElementById('sleep-quality').value, 10) || 4;
+      picker.innerHTML = [1, 2, 3, 4, 5].map(n => `
+        <button type="button" onclick="setSleepQuality(${n})"
+          class="w-9 h-9 rounded-xl border text-sm font-bold transition-all cursor-pointer ${n <= currentVal
+            ? 'bg-amber-500/20 border-amber-500 text-amber-400'
+            : 'bg-bgBase border-borderSubtle text-slate-500 hover:border-slate-500'}">
+          ${n}
+        </button>
+      `).join('');
+    }
+
+    function setSleepQuality(val) {
+      document.getElementById('sleep-quality').value = val;
+      initSleepQualityPicker();
+    }
+
+    function renderSleep() {
+      // Set default date input to today if empty
+      const dateInput = document.getElementById('sleep-date');
+      if (!dateInput.value) {
+        dateInput.value = new Date().toISOString().split('T')[0];
+      }
+      initSleepQualityPicker();
+
+      const mKey = getMonthKey(selectedYear, selectedMonth);
+      const monthSleep = appData.sleepLogs
+        .filter(s => s.date.startsWith(mKey))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      // Stats
+      const avgHours = monthSleep.length
+        ? (monthSleep.reduce((a, b) => a + Number(b.hours), 0) / monthSleep.length).toFixed(1)
+        : '0.0';
+      const avgQual = monthSleep.length
+        ? (monthSleep.reduce((a, b) => a + Number(b.quality), 0) / monthSleep.length).toFixed(1)
+        : '0.0';
+      const bestNight = monthSleep.length
+        ? monthSleep.reduce((best, cur) => (cur.hours > best.hours ? cur : best), monthSleep[0])
+        : null;
+
+      document.getElementById('sleep-stat-avg-hours').textContent = `${avgHours} س`;
+      document.getElementById('sleep-stat-avg-quality').textContent = `${avgQual} / 5`;
+      document.getElementById('sleep-stat-best').textContent = bestNight ? `${bestNight.hours} س (${bestNight.date.slice(5)})` : '—';
+      document.getElementById('sleep-stat-count').textContent = monthSleep.length;
+
+      // Table
+      const tbody = document.getElementById('sleep-table-body');
+      if (monthSleep.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-8 text-slate-500">لا توجد سجلات نوم في هذا الشهر.</td></tr>`;
+      } else {
+        tbody.innerHTML = [...monthSleep].reverse().map(s => `
+          <tr class="hover:bg-surfaceHover/60 transition-colors">
+            <td class="px-4 py-3 font-medium text-slate-200 whitespace-nowrap">${s.date}</td>
+            <td class="px-4 py-3 font-bold text-indigo-400">${s.hours} ساعة</td>
+            <td class="px-4 py-3 text-amber-400 font-bold">${'★'.repeat(s.quality)}<span class="text-slate-600">${'★'.repeat(5 - s.quality)}</span></td>
+            <td class="px-4 py-3 text-slate-400 text-xs">${escapeHtml(s.note || '—')}</td>
+            <td class="px-4 py-3 text-center">
+              <button onclick="deleteSleepLog('${s.id}')" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition-colors cursor-pointer">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Combo Chart (Hours bar + Quality line)
+      if (sleepComboChart) sleepComboChart.destroy();
+      const ctx = document.getElementById('chart-sleep-combo').getContext('2d');
+      sleepComboChart = new Chart(ctx, {
+        data: {
+          labels: monthSleep.map(s => s.date.slice(8)),
+          datasets: [
+            {
+              type: 'bar',
+              label: 'ساعات النوم',
+              data: monthSleep.map(s => s.hours),
+              backgroundColor: 'rgba(99, 102, 241, 0.7)',
+              borderRadius: 6,
+              yAxisID: 'yHours',
+              maxBarThickness: 24
+            },
+            {
+              type: 'line',
+              label: 'الجودة (1-5)',
+              data: monthSleep.map(s => s.quality),
+              borderColor: '#f59e0b',
+              backgroundColor: '#f59e0b',
+              borderWidth: 2.5,
+              tension: 0.3,
+              yAxisID: 'yQual',
+              pointRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'top', rtl: true },
+            tooltip: {
+              rtl: true,
+              backgroundColor: '#182030',
+              borderColor: '#232f45',
+              borderWidth: 1
+            }
+          },
+          scales: {
+            yHours: {
+              type: 'linear',
+              position: 'right',
+              beginAtZero: true,
+              max: 12,
+              title: { display: true, text: 'ساعات', color: '#818cf8' },
+              grid: { color: '#1e293b' }
+            },
+            yQual: {
+              type: 'linear',
+              position: 'left',
+              beginAtZero: true,
+              max: 5,
+              title: { display: true, text: 'الجودة', color: '#f59e0b' },
+              grid: { display: false }
+            },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+
+      lucide.createIcons();
+    }
+
+    document.getElementById('sleep-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const date = document.getElementById('sleep-date').value;
+      const hours = parseFloat(document.getElementById('sleep-hours').value);
+      const quality = parseInt(document.getElementById('sleep-quality').value, 10) || 4;
+      const note = document.getElementById('sleep-note').value.trim();
+      if (!date || isNaN(hours)) return;
+
+      // Replace if entry for same date exists
+      const existingIdx = appData.sleepLogs.findIndex(s => s.date === date);
+      if (existingIdx >= 0) {
+        appData.sleepLogs[existingIdx] = { ...appData.sleepLogs[existingIdx], hours, quality, note };
+        showToast('تم تحديث سجل النوم لهذا اليوم', 'info');
+      } else {
+        appData.sleepLogs.push({ id: 's_' + Date.now(), date, hours, quality, note });
+        showToast('تم تسجيل ليلة النوم بنجاح');
+      }
+      document.getElementById('sleep-note').value = '';
+      saveData();
+      renderSleep();
+    });
+
+    function deleteSleepLog(id) {
+      appData.sleepLogs = appData.sleepLogs.filter(s => s.id !== id);
+      saveData();
+      renderSleep();
+      showToast('تم حذف السجل', 'danger');
+    }
+
+    // ==================== 4. WEEKLY TASKS RENDERING ====================
+    function renderTasks() {
+      const grid = document.getElementById('weekly-tasks-grid');
+      const radius = 22;
+      const circumference = 2 * Math.PI * radius;
+
+      grid.innerHTML = WEEKDAYS_AR.map((day, idx) => {
+        const tasks = appData.weeklyTasks[day] || [];
+        const total = tasks.length;
+        const done = tasks.filter(t => t.done).length;
+        const rem = total - done;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const offset = circumference - (pct / 100) * circumference;
+        const accentColor = pct === 100 && total > 0 ? '#10b981' : (pct >= 50 ? '#6366f1' : '#f59e0b');
+
+        return `
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-4 flex flex-col justify-between gap-4 hover:border-slate-600 transition-all">
+            <div>
+              <!-- Card Header with SVG Donut -->
+              <div class="flex items-center justify-between pb-3 mb-3 border-b border-borderSubtle">
+                <div>
+                  <h4 class="text-base font-bold text-white">${day}</h4>
+                  <p class="text-[11px] text-slate-400">
+                    <span class="text-emerald-400 font-bold">${done} منجز</span> •
+                    <span class="text-rose-400 font-bold">${rem} متبقي</span>
+                  </p>
+                </div>
+                <div class="relative w-14 h-14 flex items-center justify-center shrink-0">
+                  <svg class="w-14 h-14" viewBox="0 0 56 56">
+                    <circle cx="28" cy="28" r="${radius}" fill="none" stroke="#1e293b" stroke-width="5"></circle>
+                    <circle class="ring-progress" cx="28" cy="28" r="${radius}" fill="none" stroke="${accentColor}" stroke-width="5"
+                      stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" stroke-linecap="round"></circle>
+                  </svg>
+                  <span class="absolute text-xs font-extrabold text-white">${pct}%</span>
+                </div>
+              </div>
+
+              <!-- Task List -->
+              <div class="space-y-2 max-h-52 overflow-y-auto pl-1">
+                ${tasks.length === 0 ? `<p class="text-xs text-slate-500 text-center py-4">لا توجد مهام</p>` :
+                  tasks.map(t => `
+                    <div class="flex items-center justify-between gap-2 bg-bgBase/70 border border-borderSubtle/60 rounded-xl px-2.5 py-2 group">
+                      <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" class="habit-check shrink-0" ${t.done ? 'checked' : ''}
+                          onchange="toggleTask('${day}', '${t.id}', this.checked)" />
+                        <span class="text-xs ${t.done ? 'line-through text-slate-500' : 'text-slate-200'} truncate">${escapeHtml(t.text)}</span>
+                      </label>
+                      <button onclick="deleteTask('${day}', '${t.id}')" class="text-slate-600 hover:text-rose-400 opacity-70 group-hover:opacity-100 transition-all cursor-pointer shrink-0">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  `).join('')
+                }
+              </div>
+            </div>
+
+            <!-- Inline Add Task Form -->
+            <form onsubmit="addTask(event, '${day}', ${idx})" class="flex items-center gap-1.5 pt-2 border-t border-borderSubtle/60">
+              <input type="text" id="task-input-${idx}" placeholder="+ إضافة مهمة..."
+                class="flex-1 bg-bgBase border border-borderSubtle rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+              <button type="submit" class="p-1.5 rounded-xl bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+              </button>
+            </form>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function addTask(e, day, idx) {
+      e.preventDefault();
+      const input = document.getElementById(`task-input-${idx}`);
+      const text = input.value.trim();
+      if (!text) return;
+      if (!appData.weeklyTasks[day]) appData.weeklyTasks[day] = [];
+      appData.weeklyTasks[day].push({ id: 't_' + Date.now(), text, done: false });
+      input.value = '';
+      saveData();
+      renderTasks();
+      showToast('تمت إضافة المهمة');
+    }
+
+    function toggleTask(day, taskId, isDone) {
+      const task = (appData.weeklyTasks[day] || []).find(t => t.id === taskId);
+      if (task) task.done = isDone;
+      saveData();
+      renderTasks();
+    }
+
+    function deleteTask(day, taskId) {
+      appData.weeklyTasks[day] = (appData.weeklyTasks[day] || []).filter(t => t.id !== taskId);
+      saveData();
+      renderTasks();
+    }
+
+    function clearCompletedTasks() {
+      WEEKDAYS_AR.forEach(day => {
+        appData.weeklyTasks[day] = (appData.weeklyTasks[day] || []).filter(t => !t.done);
+      });
+      saveData();
+      renderTasks();
+      showToast('تم مسح المهام المنجزة', 'info');
+    }
+
+    // ==================== 5. GOALS RENDERING ====================
+    function renderGoals() {
+      const grid = document.getElementById('goals-grid');
+      if (appData.goals.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-surface border border-borderSubtle rounded-2xl p-10 text-center text-slate-500">لا توجد أهداف حالياً. أضف هدفك الأول من الأعلى!</div>`;
+        return;
+      }
+
+      grid.innerHTML = appData.goals.map(g => {
+        const total = g.steps.length;
+        const done = g.steps.filter(s => s.done).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        return `
+          <div class="bg-surface border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between gap-4 hover:border-amber-500/30 transition-all">
+            <div class="space-y-4">
+              <!-- Goal Header -->
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2 mb-1">
+                    <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 font-bold">${escapeHtml(g.category || 'عام')}</span>
+                    ${g.targetDate ? `<span class="text-[11px] text-slate-400 flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i>${g.targetDate}</span>` : ''}
+                  </div>
+                  <h4 class="text-base font-bold text-white">${escapeHtml(g.title)}</h4>
+                </div>
+                <button onclick="deleteGoal('${g.id}')" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition-colors cursor-pointer" title="حذف الهدف">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <!-- Progress Bar -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="text-slate-400">أنجزت <strong class="text-white">${done}</strong> من <strong class="text-white">${total}</strong> خطوات</span>
+                  <span class="font-extrabold text-amber-400">${pct}%</span>
+                </div>
+                <div class="w-full h-2.5 bg-bgBase rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-l from-amber-500 to-emerald-500 rounded-full transition-all duration-500" style="width:${pct}%"></div>
+                </div>
+              </div>
+
+              <!-- Steps Checklist -->
+              <div class="space-y-2 max-h-56 overflow-y-auto pl-1">
+                ${g.steps.map(s => `
+                  <div class="flex items-center justify-between gap-2 bg-bgBase/60 border border-borderSubtle/60 rounded-xl px-3 py-2 group">
+                    <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
+                      <input type="checkbox" class="habit-check shrink-0" ${s.done ? 'checked' : ''}
+                        onchange="toggleGoalStep('${g.id}', '${s.id}', this.checked)" />
+                      <span class="text-xs sm:text-sm ${s.done ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHtml(s.text)}</span>
+                    </label>
+                    <button onclick="deleteGoalStep('${g.id}', '${s.id}')" class="text-slate-600 hover:text-rose-400 transition-colors cursor-pointer">
+                      <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Add Step Form -->
+            <form onsubmit="addGoalStep(event, '${g.id}')" class="flex items-center gap-2 pt-3 border-t border-borderSubtle/60">
+              <input type="text" id="step-input-${g.id}" placeholder="+ إضافة خطوة جديدة..."
+                class="flex-1 bg-bgBase border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-500/15 text-amber-400 hover:bg-amber-500 hover:text-slate-950 text-xs font-bold transition-all cursor-pointer">
+                إضافة
+              </button>
+            </form>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    document.getElementById('add-goal-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const titleEl = document.getElementById('new-goal-title');
+      const catEl = document.getElementById('new-goal-category');
+      const dateEl = document.getElementById('new-goal-date');
+      const title = titleEl.value.trim();
+      if (!title) return;
+      appData.goals.push({
+        id: 'g_' + Date.now(),
+        title,
+        category: catEl.value.trim() || 'عام',
+        targetDate: dateEl.value,
+        steps: []
+      });
+      titleEl.value = '';
+      catEl.value = '';
+      dateEl.value = '';
+      saveData();
+      renderGoals();
+      showToast('تمت إضافة الهدف بنجاح');
+    });
+
+    function deleteGoal(goalId) {
+      appData.goals = appData.goals.filter(g => g.id !== goalId);
+      saveData();
+      renderGoals();
+      showToast('تم حذف الهدف', 'danger');
+    }
+
+    function addGoalStep(e, goalId) {
+      e.preventDefault();
+      const input = document.getElementById(`step-input-${goalId}`);
+      const text = input.value.trim();
+      if (!text) return;
+      const goal = appData.goals.find(g => g.id === goalId);
+      if (goal) {
+        goal.steps.push({ id: 'gs_' + Date.now(), text, done: false });
+        saveData();
+        renderGoals();
+        showToast('تمت إضافة الخطوة');
+      }
+    }
+
+    function toggleGoalStep(goalId, stepId, isDone) {
+      const goal = appData.goals.find(g => g.id === goalId);
+      if (!goal) return;
+      const step = goal.steps.find(s => s.id === stepId);
+      if (step) step.done = isDone;
+      saveData();
+      renderGoals();
+    }
+
+    function deleteGoalStep(goalId, stepId) {
+      const goal = appData.goals.find(g => g.id === goalId);
+      if (!goal) return;
+      goal.steps = goal.steps.filter(s => s.id !== stepId);
+      saveData();
+      renderGoals();
+    }
+
+    // ==================== SETTINGS / BACKUP ====================
+    function openSettingsModal() {
+      document.getElementById('settings-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nasaq-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تصدير النسخة الاحتياطية');
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.habits && parsed.sleepLogs && parsed.weeklyTasks && parsed.goals) {
+            appData = parsed;
+            saveData();
+            renderAll();
+            closeSettingsModal();
+            showToast('تم استيراد البيانات بنجاح');
+          } else {
+            showToast('ملف غير صالح', 'danger');
+          }
+        } catch {
+          showToast('تعذرت قراءة الملف', 'danger');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToSampleData() {
+      appData = createSampleData();
+      saveData();
+      renderAll();
+      closeSettingsModal();
+      showToast('تمت إعادة ضبط البيانات التجريبية', 'info');
+    }
+
+    // ==================== UTILITIES ====================
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderAll() {
+      if (activeTab === 'dashboard') renderDashboard();
+      if (activeTab === 'habits') renderHabits();
+      if (activeTab === 'sleep') renderSleep();
+      if (activeTab === 'tasks') renderTasks();
+      if (activeTab === 'goals') renderGoals();
+      if (activeTab === 'teaching') renderTeaching();
+      if (activeTab === 'university') renderUniversity();
+      if (activeTab === 'finances') renderFinances();
+    }
+
+    // ==================== BOOT ====================
+    function setupPWAManifest() {
+      try {
+        const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%2310b981'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='105' font-weight='bold' fill='%23052e16'%3E%D9%86%3C/text%3E%3C/svg%3E";
+        const manifest = {
+          name: "نسق Nasaq — نظام الإنتاجية الشخصي",
+          short_name: "نسق",
+          start_url: window.location.href,
+          display: "standalone",
+          background_color: "#09090b",
+          theme_color: "#09090b",
+          dir: "rtl",
+          lang: "ar",
+          icons: [
+            { src: iconSvg, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+            { src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestURL = URL.createObjectURL(blob);
+        const link = document.createElement('link');
+        link.rel = 'manifest';
+        link.href = manifestURL;
+        document.head.appendChild(link);
+      } catch (e) {
+        console.warn('PWA manifest setup skipped:', e);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setupPWAManifest();
+      initSelectors();
+      switchTab('dashboard');
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
